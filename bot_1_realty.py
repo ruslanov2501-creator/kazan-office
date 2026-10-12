@@ -1,8 +1,18 @@
 import os
+import sys
+import subprocess
 from pathlib import Path
+from datetime import datetime
 
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    filters,
+    ContextTypes,
+)
+from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -10,14 +20,357 @@ load_dotenv()
 BASE = Path(__file__).resolve().parent
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 ADMIN_ID = int(os.environ["TELEGRAM_ADMIN_ID"])
+CHANNEL_ID = os.environ["TELEGRAM_CHANNEL_ID"]
+
+groq_client = OpenAI(
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.environ["GROQ_API_KEY"],
+)
+MODEL = "openai/gpt-oss-120b"
+
+PUBLISH_WORDS = {"публикуй", "опубликуй", "опубликовать", "выложи", "в канал", "публикация"}
+STATUS_WORDS = {"статус", "состояние", "как дела"}
+PRICES_WORDS = {"цены", "справочник", "проверь цены"}
+HELP_WORDS = {"помощь", "help", "команды", "что умеешь"}
+PING_WORDS = {"пинг", "проверка", "связь"}
+REFINE_PREFIXES = ("переделай:", "поправь:", "исправь:", "измени:")
+
+CALL_TO_ACTION = "Задайте свой вопрос или поделитесь своим мнением — нам это важно."
+
+COMMANDS_HINT = (
+    "━━━━━━━━━━━━━━━━━━\n"
+    "📌 Доступные действия:\n"
+    "• публикуй — опубликовать последний пост в канал\n"
+    "• переделай: <что менять> — исправить последний пост\n"
+    "• статус — состояние системы\n"
+    "• цены — проверить справочник цен\n"
+    "• помощь — полный список\n"
+    "• или просто напишите тему — сгенерирую пост"
+)
 
 
 def is_owner(update: Update) -> bool:
-    """Проверяет, пишет ли хозяин."""
+    if update.effective_user is None:
+        return False
     return update.effective_user.id == ADMIN_ID
 
 
+def extract_post_from_stdout(output: str) -> str:
+    marker = "--- ГОТОВЫЙ ПОСТ ---"
+    if marker in output:
+        post_text = output.split(marker, 1)[1]
+        post_text = post_text.split("Сохранено в:")[0].strip()
+    else:
+        post_text = output.strip()
+    if len(post_text) > 3500:
+        post_text = post_text[:3500] + "\n\n[...обрезано...]"
+    return post_text
+
+
+def get_last_post_path():
+    output_dir = BASE / "output"
+    if not output_dir.exists():
+        return None
+    files = sorted(output_dir.glob("*.txt"), key=lambda p: p.stat().st_mtime)
+    if not files:
+        return None
+    return files[-1]
+
+
+def get_last_post_text():
+    p = get_last_post_path()
+    if not p:
+        return None
+    return p.read_text(encoding="utf-8").strip()
+
+
+def save_new_post(text: str, topic: str = "refined") -> Path:
+    output_dir = BASE / "output"
+    output_dir.mkdir(exist_ok=True)
+    ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in topic)[:40]
+    path = output_dir / f"{ts}_{safe}.txt"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def add_call_to_action(post_text: str) -> str:
+    if CALL_TO_ACTION[:30] in post_text:
+        return post_text
+    lines = post_text.rstrip().split("\n")
+    hashtag_idx = None
+    for i in range(len(lines) - 1, -1, -1):
+        if lines[i].strip().startswith("#"):
+            hashtag_idx = i
+            break
+    if hashtag_idx is not None:
+        lines.insert(hashtag_idx, CALL_TO_ACTION)
+        lines.insert(hashtag_idx + 1, "")
+        return "\n".join(lines)
+    return post_text.rstrip() + "\n\n" + CALL_TO_ACTION
+
+
+def run_critic(post_text: str) -> str:
+    """Прогоняет пост через agents/critic.py. Если критик упал — возвращает оригинал."""
+    critic_path = BASE / "agents" / "critic.py"
+    if not critic_path.exists():
+        print("[bot] critic.py не найден, пропускаю проверку")
+        return post_text
+    try:
+        result = subprocess.run(
+            [sys.executable, str(critic_path), post_text],
+            cwd=str(BASE),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+        if result.returncode != 0:
+            print(f"[bot] critic error: {result.stderr[:500]}")
+            return post_text
+        cleaned = result.stdout.strip()
+        if not cleaned:
+            return post_text
+        return cleaned
+    except subprocess.TimeoutExpired:
+        print("[bot] critic timeout")
+        return post_text
+    except Exception as e:
+        print(f"[bot] critic exception: {e}")
+        return post_text
+
+
+def refine_post_with_groq(post_text: str, instruction: str) -> str:
+    system_prompt = (
+        "Ты — редактор постов для телеграм-канала о недвижимости Казани.\n"
+        "Тебе дан готовый пост и инструкция, что в нём изменить.\n\n"
+        "ПРАВИЛА:\n"
+        "1. Внеси ТОЛЬКО те правки, о которых просит инструкция.\n"
+        "2. НЕ меняй остальной текст без необходимости.\n"
+        "3. НЕ добавляй новых фактов, цифр, названий, которых нет в исходнике.\n"
+        "4. Сохрани структуру: заголовок, текст, вопрос читателю, призыв, хештеги.\n"
+        "5. Верни ТОЛЬКО исправленный пост. Без объяснений.\n"
+    )
+    user_prompt = (
+        f"ИСХОДНЫЙ ПОСТ:\n\n{post_text}\n\n"
+        f"ЧТО ИЗМЕНИТЬ:\n{instruction}\n\n"
+        f"Верни исправленный пост."
+    )
+    response = groq_client.chat.completions.create(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        temperature=0.3,
+    )
+    return response.choices[0].message.content.strip()
+
+
+async def publish_last_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    post_text = get_last_post_text()
+    if not post_text:
+        await update.message.reply_text(
+            "Хозяин, в output/ нет постов. Сначала сгенерируй пост.\n\n"
+            + COMMANDS_HINT
+        )
+        return
+
+    post_text_with_cta = add_call_to_action(post_text)
+
+    try:
+        await context.bot.send_message(chat_id=CHANNEL_ID, text=post_text_with_cta)
+        await update.message.reply_text(
+            f"✅ Опубликовано в канал, хозяин.\n\n"
+            f"Канал: {CHANNEL_ID}\n"
+            f"Размер: {len(post_text_with_cta)} знаков\n"
+            f"Призыв к действию: добавлен\n\n"
+            f"{COMMANDS_HINT}"
+        )
+    except Exception as e:
+        await update.message.reply_text(
+            f"❌ Ошибка публикации, хозяин:\n\n{str(e)[:500]}"
+        )
+
+
+async def show_status(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    prices_path = BASE / "data" / "prices.txt"
+    prompts_path = BASE / "prompts" / "editor_v1.txt"
+    critic_path = BASE / "agents" / "critic.py"
+    output_dir = BASE / "output"
+
+    prices_ok = "✅" if prices_path.exists() else "❌"
+    prompt_ok = "✅" if prompts_path.exists() else "❌"
+    critic_ok = "✅" if critic_path.exists() else "❌"
+
+    if output_dir.exists():
+        posts_count = len(list(output_dir.glob("*.txt")))
+    else:
+        posts_count = 0
+
+    text = (
+        f"📊 Состояние системы, хозяин:\n\n"
+        f"{prices_ok} Справочник цен: data/prices.txt\n"
+        f"{prompt_ok} Промпт редактора: prompts/editor_v1.txt\n"
+        f"{critic_ok} Корректор: agents/critic.py\n"
+        f"📁 Постов в output: {posts_count}\n"
+        f"📢 Канал: {CHANNEL_ID}\n"
+        f"🤖 Бот: работает\n"
+        f"🧠 Модель: Groq openai/gpt-oss-120b\n\n"
+        f"{COMMANDS_HINT}"
+    )
+    await update.message.reply_text(text)
+
+
+async def show_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    import re
+    prices_path = BASE / "data" / "prices.txt"
+    if not prices_path.exists():
+        await update.message.reply_text(
+            "Хозяин, справочник цен не найден: data/prices.txt\n\n"
+            + COMMANDS_HINT
+        )
+        return
+
+    text = prices_path.read_text(encoding="utf-8")
+    m = re.search(r"Обновлено:\s*(\d{4}-\d{2}-\d{2})", text)
+    if not m:
+        await update.message.reply_text(
+            "В справочнике нет строки 'Обновлено: ГГГГ-ММ-ДД'.\n\n"
+            + COMMANDS_HINT
+        )
+        return
+
+    try:
+        updated = datetime.strptime(m.group(1), "%Y-%m-%d")
+    except ValueError:
+        await update.message.reply_text("Дата в справочнике в неверном формате.")
+        return
+
+    age = (datetime.now() - updated).days
+    if age > 30:
+        status = f"⚠️ Устарел. Обновлён {age} дней назад. Пора обновить."
+    elif age > 20:
+        status = f"⏰ Скоро устареет. Обновлён {age} дней назад."
+    else:
+        status = f"✅ Свежий. Обновлён {age} дней назад."
+
+    await update.message.reply_text(
+        f"📊 Справочник цен, хозяин:\n\n"
+        f"Дата обновления: {m.group(1)}\n"
+        f"{status}\n\n"
+        f"Файл: data/prices.txt\n\n"
+        f"{COMMANDS_HINT}"
+    )
+
+
+async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = (
+        "🆘 Полный список команд, хозяин:\n\n"
+        "📝 Генерация постов:\n"
+        "• Просто напишите тему — сгенерирую пост\n"
+        "• /post <тема> — то же самое\n\n"
+        "✏️ Правка поста:\n"
+        "• переделай: <что менять> — исправить последний пост\n"
+        "  Например: переделай: убери слово «динамично», добавь про школы\n\n"
+        "📢 Публикация в канал:\n"
+        "• публикуй / опубликуй / выложи / в канал\n"
+        "• /publish\n\n"
+        "📊 Состояние:\n"
+        "• статус / состояние\n"
+        "• /status\n\n"
+        "💰 Справочник цен:\n"
+        "• цены / справочник\n"
+        "• /prices\n\n"
+        "🔧 Прочее:\n"
+        "• пинг / проверка — проверка связи\n"
+        "• /id — узнать свой ID\n"
+        "• /start — приветствие\n"
+        "• помощь — этот список\n\n"
+        "✅ Корректор: каждый пост проверяется автоматически"
+    )
+    await update.message.reply_text(text)
+
+
+async def generate_post(update: Update, topic: str):
+    await update.message.reply_text(
+        f"Принял, хозяин. Генерирую пост:\n«{topic}»\n\nПодождите 5–15 секунд..."
+    )
+
+    editor_path = BASE / "agents" / "editor.py"
+    try:
+        result = subprocess.run(
+            [sys.executable, str(editor_path), topic],
+            cwd=str(BASE),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired:
+        await update.message.reply_text("Не успел за 2 минуты. Попробуйте ещё раз.")
+        return
+
+    if result.returncode != 0:
+        error_text = (result.stderr or result.stdout or "без деталей")[-1500:]
+        await update.message.reply_text(
+            f"Ошибка при генерации, хозяин:\n\n{error_text}"
+        )
+        return
+
+    post_text = extract_post_from_stdout(result.stdout)
+
+    # Прогоняем через корректора
+    await update.message.reply_text("🔍 Проверяю пост корректором...")
+    cleaned_post = run_critic(post_text)
+
+    post_text_with_cta = add_call_to_action(cleaned_post)
+    await update.message.reply_text(
+        f"📝 Готовый пост (проверен корректором), хозяин:\n\n"
+        f"{post_text_with_cta}\n\n"
+        f"{COMMANDS_HINT}"
+    )
+
+
+async def refine_last_post(update: Update, instruction: str):
+    post_text = get_last_post_text()
+    if not post_text:
+        await update.message.reply_text(
+            "Хозяин, в output/ нет постов. Сначала сгенерируй пост.\n\n"
+            + COMMANDS_HINT
+        )
+        return
+
+    await update.message.reply_text(
+        f"Принял, хозяин. Переделываю последний пост:\n«{instruction}»\n\n"
+        f"Подождите 5–15 секунд..."
+    )
+
+    try:
+        refined = refine_post_with_groq(post_text, instruction)
+    except Exception as e:
+        await update.message.reply_text(
+            f"❌ Ошибка правки, хозяин:\n\n{str(e)[:500]}"
+        )
+        return
+
+    # Прогоняем через корректора и сохраняем
+    await update.message.reply_text("🔍 Проверяю корректором...")
+    cleaned = run_critic(refined)
+
+    new_path = save_new_post(cleaned, topic="refined")
+
+    await update.message.reply_text(
+        f"✏️ Готово, хозяин. Исправленный пост (проверен корректором):\n\n"
+        f"{cleaned}\n\n"
+        f"Файл: {new_path.name}\n\n"
+        f"{COMMANDS_HINT}"
+    )
+
+
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user is None:
+        return
     user_id = update.effective_user.id
     user_name = update.effective_user.first_name or "друг"
 
@@ -26,16 +379,12 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Привет, хозяин! 🫡\n\n"
             f"Система на связи.\n"
             f"Ваш ID: {user_id}\n"
-            f"Статус: администратор\n\n"
-            f"Доступные команды:\n"
-            f"/start — это сообщение\n"
-            f"/id — узнать ID\n"
-            f"/ping — проверка связи\n"
-            f"/status — состояние системы\n\n"
-            f"Скоро добавлю:\n"
-            f"/post <тема> — сгенерировать пост\n"
-            f"/prices — проверить справочник цен\n"
-            f"/queue — очередь на публикацию"
+            f"Канал: {CHANNEL_ID}\n\n"
+            f"Как пользоваться:\n"
+            f"• Напишите тему — сгенерирую пост (корректор проверит)\n"
+            f"• Напишите «публикуй» — опубликую в канал\n"
+            f"• Напишите «переделай: ...» — исправлю последний пост\n\n"
+            f"{COMMANDS_HINT}"
         )
     else:
         text = (
@@ -45,11 +394,12 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Запросы принимаются через канал.\n"
             f"Если хотите связаться — напишите владельцу канала."
         )
-
     await update.message.reply_text(text)
 
 
 async def cmd_id(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user is None:
+        return
     user_id = update.effective_user.id
     role = "хозяин" if is_owner(update) else "гость"
     await update.message.reply_text(f"Ваш Telegram ID: {user_id}\nРоль: {role}")
@@ -66,40 +416,134 @@ async def cmd_status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_owner(update):
         await update.message.reply_text("Команда доступна только хозяину.")
         return
+    await show_status(update, context)
 
-    prices_path = BASE / "data" / "prices.txt"
-    prompts_path = BASE / "prompts" / "editor_v1.txt"
-    output_dir = BASE / "output"
 
-    prices_ok = "✅" if prices_path.exists() else "❌"
-    prompt_ok = "✅" if prompts_path.exists() else "❌"
+async def cmd_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_owner(update):
+        await update.message.reply_text("Команда доступна только хозяину.")
+        return
+    topic = " ".join(context.args).strip() if context.args else ""
+    if not topic:
+        await update.message.reply_text(
+            "Хозяин, укажите тему поста.\n"
+            "Пример: /post Разбор района Ново-Савиновский\n\n"
+            + COMMANDS_HINT
+        )
+        return
+    await generate_post(update, topic)
 
-    if output_dir.exists():
-        posts_count = len(list(output_dir.glob("*.txt")))
-    else:
-        posts_count = 0
 
-    text = (
-        f"📊 Состояние системы, хозяин:\n\n"
-        f"{prices_ok} Справочник цен: data/prices.txt\n"
-        f"{prompt_ok} Промпт редактора: prompts/editor_v1.txt\n"
-        f"📁 Постов в output: {posts_count}\n"
-        f"🤖 Бот: работает\n"
-        f"🧠 Модель: Groq openai/gpt-oss-120b\n"
-    )
+async def cmd_publish(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_owner(update):
+        await update.message.reply_text("Команда доступна только хозяину.")
+        return
+    await publish_last_post(update, context)
 
-    await update.message.reply_text(text)
+
+async def cmd_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_owner(update):
+        await update.message.reply_text("Команда доступна только хозяину.")
+        return
+    await show_prices(update, context)
+
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user is None:
+        return
+
+    if not is_owner(update):
+        await update.message.reply_text(
+            "Извините, я принимаю команды только от хозяина канала."
+        )
+        return
+
+    text = (update.message.text or "").strip()
+    if not text:
+        return
+
+    low = text.lower().strip()
+
+    for prefix in REFINE_PREFIXES:
+        if low.startswith(prefix):
+            instruction = text[len(prefix):].strip()
+            if not instruction:
+                await update.message.reply_text(
+                    "Хозяин, укажите, что именно менять.\n"
+                    "Пример: переделай: убери слово «динамично», добавь про школы"
+                )
+                return
+            await refine_last_post(update, instruction)
+            return
+
+    low_clean = low.strip(" !?.,;:")
+
+    if low_clean in PING_WORDS:
+        await update.message.reply_text("Слушаюсь, хозяин. pong 🏓")
+        return
+
+    if low_clean in PUBLISH_WORDS:
+        await publish_last_post(update, context)
+        return
+
+    if low_clean in STATUS_WORDS:
+        await show_status(update, context)
+        return
+
+    if low_clean in PRICES_WORDS:
+        await show_prices(update, context)
+        return
+
+    if low_clean in HELP_WORDS:
+        await show_help(update, context)
+        return
+
+    if len(text) < 5:
+        await update.message.reply_text(
+            "Хозяин, тема слишком короткая. Напишите подробнее.\n\n"
+            + COMMANDS_HINT
+        )
+        return
+
+    await generate_post(update, text)
+
+
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE):
+    err = context.error
+    print(f"[ОШИБКА] {type(err).__name__}: {err}")
+    if isinstance(update, Update) and is_owner(update):
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text=f"⚠️ Ошибка в боте:\n{type(err).__name__}: {str(err)[:500]}",
+            )
+        except Exception:
+            pass
 
 
 def main():
     print("Бот запускается...")
     print(f"Хозяин (ID): {ADMIN_ID}")
+    print(f"Канал: {CHANNEL_ID}")
+
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(CommandHandler("ping", cmd_ping))
     app.add_handler(CommandHandler("status", cmd_status))
+    app.add_handler(CommandHandler("post", cmd_post))
+    app.add_handler(CommandHandler("publish", cmd_publish))
+    app.add_handler(CommandHandler("prices", cmd_prices))
+
+    app.add_handler(
+        MessageHandler(
+            filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE,
+            handle_message,
+        )
+    )
+
+    app.add_error_handler(on_error)
 
     print("Бот запущен. Открой Telegram и напиши /start своему боту.")
     print("Чтобы остановить — нажми Ctrl+C в терминале.")

@@ -1,6 +1,7 @@
 import os
 import sys
 import re
+import io
 from pathlib import Path
 from datetime import datetime
 
@@ -8,6 +9,10 @@ from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Фикс кодировки Windows-консоли: чтобы не падать на спецсимволах (узкий пробел и т.п.)
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).resolve().parent.parent
 PROMPTS = BASE / "prompts"
