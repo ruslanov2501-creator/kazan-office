@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Казань · Недвижимость · Переезд — ИИ-помощник</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0e1113;
+    color: #e8eae5;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+  }
+  h1 {
+    font-size: 24px;
+    margin: 0 0 8px 0;
+    text-align: center;
+  }
+  .subtitle {
+    color: #9aa49f;
+    margin-bottom: 28px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .chat {
+    width: min(100%, 640px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .messages {
+    background: #14181b;
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 300px;
+    max-height: 60vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg {
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 85%;
+    line-height: 1.5;
+    font-size: 15px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .msg.user {
+    background: #2b3d24;
+    align-self: flex-end;
+    color: #e8eae5;
+  }
+  .msg.bot {
+    background: #1a2024;
+    align-self: flex-start;
+    color: #d5dbd0;
+  }
+  .msg.bot.thinking {
+    color: #9aa49f;
+    font-style: italic;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #333c43;
+    background: #14181b;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus {
+    border-color: #c5ef4a;
+  }
+  button {
+    background: #c5ef4a;
+    border: 0;
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    color: #0e1113;
+  }
+  button:hover { background: #d4ff5c; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .contacts {
+    margin-top: 20px;
+    text-align: center;
+    color: #9aa49f;
+    font-size: 13px;
+  }
+  .contacts a {
+    color: #c5ef4a;
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>🏡 Казань · Недвижимость · Переезд</h1>
+<p class="subtitle">ИИ-помощник ответит на ваши вопросы о недвижимости Казани</p>
+
+<div class="chat">
+  <div class="messages" id="messages">
+    <div class="msg bot">
+      Здравствуйте! Я — ИИ-помощник Дмитрия и Нели. Спросите что угодно о недвижимости Казани, районах, ценах, метро.
+    </div>
+  </div>
+  <div class="input-row">
+    <input type="text" id="q" placeholder="Например: Сколько стоит 2-комн в Приволжском?" autocomplete="off">
+    <button id="send" onclick="ask()">Спросить</button>
+  </div>
+</div>
+
+<div class="contacts">
+  Связаться напрямую: <a href="https://t.me/rt_888_rt" target="_blank">@rt_888_rt</a> · +7 960 048-27-18
+</div>
+
+<script>
+const messages = document.getElementById("messages");
+const input = document.getElementById("q");
+const btn = document.getElementById("send");
+
+function addMsg(text, role) {
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = text;
+  messages.appendChild(d);
+  messages.scrollTop = messages.scrollHeight;
+  return d;
+}
+
+async function ask() {
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = "";
+  btn.disabled = true;
+
+  addMsg(q, "user");
+  const thinking = addMsg("думаю...", "bot thinking");
+
+  try {
+    const r = await fetch("/ask", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({q: q}),
+    });
+    const d = await r.json();
+    thinking.classList.remove("thinking");
+    thinking.textContent = d.a || "Ошибка при обработке вопроса.";
+  } catch (e) {
+    thinking.classList.remove("thinking");
+    thinking.textContent = "Ошибка: " + e.message;
+  } finally {
+    btn.disabled = false;
+    input.focus();
+  }
+}
+
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") ask();
+});
+</script>
+
+</body>
+</html>
