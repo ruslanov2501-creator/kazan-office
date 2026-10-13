@@ -4,11 +4,16 @@ import subprocess
 from pathlib import Path
 from datetime import datetime
 
-from telegram import Update
+from telegram import (
+    Update,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+)
 from telegram.ext import (
     Application,
     CommandHandler,
     MessageHandler,
+    CallbackQueryHandler,
     filters,
     ContextTypes,
 )
@@ -258,9 +263,13 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (
         "🆘 Полный список команд, хозяин:\n\n"
         "📝 Генерация постов:\n"
-        "• Просто напишите тему — сгенерирую пост\n"
+        "• Просто напишите тему — сгенерирую пост с кнопками\n"
         "• /post <тема> — то же самое\n\n"
-        "✏️ Правка поста:\n"
+        "🔘 Кнопки под постом:\n"
+        "• ✅ Опубликовать — пост уйдёт в канал\n"
+        "• ✏️ Править — я подскажу, как написать правку\n"
+        "• ❌ Отклонить — пост помечается отклонённым\n\n"
+        "✏️ Правка поста через текст:\n"
         "• переделай: <что менять> — исправить последний пост\n\n"
         "📢 Публикация в канал:\n"
         "• публикуй / опубликуй / выложи / в канал\n"
@@ -275,10 +284,21 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "• пинг / проверка — проверка связи\n"
         "• /id — узнать свой ID\n"
         "• /start — приветствие\n"
-        "• помощь — этот список\n\n"
-        "💬 В группе: если напишут лид — уведомлю тебя в личку."
+        "• помощь — этот список"
     )
     await update.message.reply_text(text)
+
+
+def make_post_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура с 3 кнопками под постом."""
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Опубликовать", callback_data="post:publish"),
+            InlineKeyboardButton("✏️ Править", callback_data="post:edit"),
+            InlineKeyboardButton("❌ Отклонить", callback_data="post:reject"),
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
 
 
 async def generate_post(update: Update, topic: str):
@@ -303,9 +323,17 @@ async def generate_post(update: Update, topic: str):
     await update.message.reply_text("🔍 Проверяю пост корректором...")
     cleaned_post = run_critic(post_text)
     post_text_with_cta = add_call_to_action(cleaned_post)
+
+    # Обрезаем для отправки в Telegram, оставляя место под клавиатуру
+    if len(post_text_with_cta) > 3500:
+        post_text_with_cta = post_text_with_cta[:3500] + "\n\n[...обрезано...]"
+
     await update.message.reply_text(
         f"📝 Готовый пост (проверен корректором), хозяин:\n\n"
-        f"{post_text_with_cta}\n\n{COMMANDS_HINT}"
+        f"{post_text_with_cta}\n\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"👇 Выберите действие:",
+        reply_markup=make_post_keyboard(),
     )
 
 
@@ -327,10 +355,70 @@ async def refine_last_post(update: Update, instruction: str):
     await update.message.reply_text("🔍 Проверяю корректором...")
     cleaned = run_critic(refined)
     new_path = save_new_post(cleaned, topic="refined")
+
+    if len(cleaned) > 3500:
+        cleaned = cleaned[:3500] + "\n\n[...обрезано...]"
+
     await update.message.reply_text(
         f"✏️ Готово, хозяин. Исправленный пост (проверен корректором):\n\n"
-        f"{cleaned}\n\nФайл: {new_path.name}\n\n{COMMANDS_HINT}"
+        f"{cleaned}\n\n"
+        f"Файл: {new_path.name}\n\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"👇 Выберите действие:",
+        reply_markup=make_post_keyboard(),
     )
+
+
+# ============ ОБРАБОТЧИК КНОПОК ============
+
+async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Обработка нажатий на кнопки ✅ / ✏️ / ❌."""
+    query = update.callback_query
+    if query is None:
+        return
+
+    # Только хозяин может нажимать
+    if query.from_user is None or query.from_user.id != ADMIN_ID:
+        await query.answer("Эти кнопки только для хозяина.", show_alert=True)
+        return
+
+    await query.answer()  # подтверждаем нажатие (убираем "часики")
+
+    data = query.data or ""
+
+    if data == "post:publish":
+        post_text = get_last_post_text()
+        if not post_text:
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text("Хозяин, пост не найден в output/.")
+            return
+        post_text_with_cta = add_call_to_action(post_text)
+        try:
+            await context.bot.send_message(chat_id=CHANNEL_ID, text=post_text_with_cta)
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text(
+                f"✅ Опубликовано в канал, хозяин.\n"
+                f"Канал: {CHANNEL_ID}\n"
+                f"Размер: {len(post_text_with_cta)} знаков"
+            )
+        except Exception as e:
+            await query.message.reply_text(f"❌ Ошибка публикации:\n{str(e)[:500]}")
+
+    elif data == "post:edit":
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text(
+            "✏️ Хозяин, напишите, что изменить, в формате:\n\n"
+            "переделай: убери слово «динамично», добавь абзац про школы\n\n"
+            "Я исправлю и пришлю новый вариант."
+        )
+
+    elif data == "post:reject":
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text(
+            "❌ Пост отклонён, хозяин.\n"
+            "Он останется в output/, но публиковать не будем.\n\n"
+            "Напишите новую тему или «переделай: ...»."
+        )
 
 
 # ============ ОБРАБОТЧИК ГРУППЫ ============
@@ -340,21 +428,18 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
     if update.effective_user is None or update.message is None:
         return
 
-    # Игнорируем сообщения от самого бота
     if update.effective_user.id == context.bot.id:
         return
-
-    # Хозяин в группе:
-    # — на «привет» отвечаем (тестовый режим)
-    # — на всё остальное молчим (не дублируем)
-    if update.effective_user.id == ADMIN_ID:
-        low_test = text.lower().strip(" !?.,;:")
-        if low_test not in GREETING_WORDS:
-            return
 
     text = (update.message.text or "").strip()
     if not text:
         return
+
+    # Хозяин в группе: на «привет» отвечаем (тестовый режим), на всё остальное молчим
+    if update.effective_user.id == ADMIN_ID:
+        low_test = text.lower().strip(" !?.,;:")
+        if low_test not in GREETING_WORDS:
+            return
 
     user_name = update.effective_user.first_name or "Кто-то"
     username = f"@{update.effective_user.username}" if update.effective_user.username else "(без username)"
@@ -362,7 +447,7 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
 
     print(f"[group] {user_name} {username}: {text[:100]}")
 
-    # 1. ГОРЯЧИЙ ЛИД — уведомляем хозяина, бот не отвечает
+    # 1. ГОРЯЧИЙ ЛИД
     if any(w in low for w in HOT_LEAD_WORDS):
         try:
             await context.bot.send_message(
@@ -377,7 +462,7 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
             print(f"[bot] не смог уведомить: {e}")
         return
 
-    # 2. ПРИВЕТСТВИЕ — бот отвечает кратко
+    # 2. ПРИВЕТСТВИЕ
     if any(w in low for w in GREETING_WORDS):
         try:
             await update.message.reply_text(
@@ -396,7 +481,7 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
             pass
         return
 
-    # 3. ВОПРОС (заканчивается на ?)
+    # 3. ВОПРОС
     if text.endswith("?"):
         try:
             await update.message.reply_text(
@@ -414,7 +499,7 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
             pass
         return
 
-    # 4. ВСЁ ПРОЧЕЕ — уведомляем хозяина
+    # 4. ВСЁ ПРОЧЕЕ
     try:
         await context.bot.send_message(
             chat_id=ADMIN_ID,
@@ -440,9 +525,10 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Канал: {CHANNEL_ID}\n"
             f"Группа: {GROUP_ID or 'не указана'}\n\n"
             f"Как пользоваться:\n"
-            f"• Напишите тему — сгенерирую пост (корректор проверит)\n"
-            f"• Напишите «публикуй» — опубликую в канал\n"
-            f"• Напишите «переделай: ...» — исправлю последний пост\n\n"
+            f"• Напишите тему — сгенерирую пост с кнопками\n"
+            f"• Жмите ✅ — пост уйдёт в канал\n"
+            f"• Жмите ✏️ — я подскажу, как править\n"
+            f"• Жмите ❌ — пост отклонён\n\n"
             f"{COMMANDS_HINT}"
         )
     else:
@@ -586,6 +672,10 @@ def main():
     app.add_handler(CommandHandler("publish", cmd_publish))
     app.add_handler(CommandHandler("prices", cmd_prices))
 
+    # Кнопки под постами
+    app.add_handler(CallbackQueryHandler(handle_button))
+
+    # Личные сообщения
     app.add_handler(
         MessageHandler(
             filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE,
@@ -593,6 +683,7 @@ def main():
         )
     )
 
+    # Группы
     app.add_handler(
         MessageHandler(
             filters.TEXT & ~filters.COMMAND & filters.ChatType.GROUPS,
