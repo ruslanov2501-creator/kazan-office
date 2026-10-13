@@ -1,6 +1,7 @@
 """Основной файл бота. Обработчики, команды, запуск."""
 import os
 import sys
+import asyncio
 from pathlib import Path
 from datetime import datetime, time
 
@@ -34,6 +35,26 @@ TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 ADMIN_ID = int(os.environ["TELEGRAM_ADMIN_ID"])
 CHANNEL_ID = os.environ["TELEGRAM_CHANNEL_ID"]
 GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
+
+
+async def run_health_server(port: int = 8000):
+    """Мини-HTTP-сервер для Koyeb: отвечает OK, чтобы хостинг думал,
+    что это сайт, и не выключал сервис."""
+    from aiohttp import web
+
+    async def handle(_request):
+        return web.Response(text="OK", content_type="text/plain")
+
+    app = web.Application()
+    app.router.add_get("/", handle)
+    app.router.add_get("/health", handle)
+    app.router.add_get("/healthz", handle)
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    print(f"[health] HTTP-сервер запущен на порту {port}")
 
 
 def is_owner(update: Update) -> bool:
@@ -701,9 +722,22 @@ def main():
     except Exception as e:
         print(f"[job] Не смог запланировать напоминание: {e}")
 
-    print("Бот запущен. Открой Telegram и напиши /start своему боту.")
+        print("Бот запущен. Открой Telegram и напиши /start своему боту.")
     print("Чтобы остановить — нажми Ctrl+C в терминале.")
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
+
+    # Запускаем HTTP-сервер для Koyeb параллельно с ботом
+    async def start_all():
+        asyncio.create_task(run_health_server(port=8000))
+        await app.initialize()
+        await app.start()
+        await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+        while True:
+            await asyncio.sleep(3600)
+
+    try:
+        asyncio.run(start_all())
+    except (KeyboardInterrupt, SystemExit):
+        print("Бот остановлен.")
 
 
 if __name__ == "__main__":
