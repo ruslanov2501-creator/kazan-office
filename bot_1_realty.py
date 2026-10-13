@@ -37,10 +37,13 @@ CHANNEL_ID = os.environ["TELEGRAM_CHANNEL_ID"]
 GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
 
 
-async def run_health_server(port: int = 8000):
-    """Мини-HTTP-сервер для Koyeb: отвечает OK, чтобы хостинг думал,
+async def run_health_server(port: int = None):
+    """Мини-HTTP-сервер для хостинга: отвечает OK, чтобы Render думал,
     что это сайт, и не выключал сервис."""
     from aiohttp import web
+
+    if port is None:
+        port = int(os.environ.get("PORT", 8000))
 
     async def handle(_request):
         return web.Response(text="OK", content_type="text/plain")
@@ -521,7 +524,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     low = text.lower().strip()
 
-    # 1. Правка поста: «переделай: ...»
+    # 1. Правка поста
     for prefix in cfg.REFINE_PREFIXES:
         if low.startswith(prefix):
             instruction = text[len(prefix):].strip()
@@ -534,7 +537,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await refine_last_post(update, instruction)
             return
 
-    # 2. Обновление цен: «обнови цены: ...»
+    # 2. Обновление цен
     for prefix in cfg.PRICE_UPDATE_PREFIXES:
         if low.startswith(prefix):
             new_prices = text[len(prefix):].strip()
@@ -564,7 +567,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text(f"❌ Ошибка обновления: {str(e)[:500]}")
             return
 
-    # 3. Служебные вопросы к боту
+    # 3. Служебные вопросы
     low_norm = low.strip()
     if low_norm in cfg.BOT_QUESTIONS:
         await update.message.reply_text(cfg.BOT_ANSWER)
@@ -605,12 +608,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
-    # 6. Короткий вопрос (<40 знаков, заканчивается на ?) — не тема поста
     if text.endswith("?") and len(text) < 40:
         await update.message.reply_text(cfg.BOT_ANSWER)
         return
 
-    # 7. Всё остальное — тема поста
+    # 6. Тема поста
     await generate_post(update, text)
 
 
@@ -710,7 +712,6 @@ def main():
 
     app.add_error_handler(on_error)
 
-    # Планировщик: 2-е число каждого месяца в 9:00
     try:
         app.job_queue.run_monthly(
             check_prices_monthly,
@@ -722,12 +723,11 @@ def main():
     except Exception as e:
         print(f"[job] Не смог запланировать напоминание: {e}")
 
-        print("Бот запущен. Открой Telegram и напиши /start своему боту.")
+    print("Бот запущен. Открой Telegram и напиши /start своему боту.")
     print("Чтобы остановить — нажми Ctrl+C в терминале.")
 
-    # Запускаем HTTP-сервер для Koyeb параллельно с ботом
     async def start_all():
-        asyncio.create_task(run_health_server(port=8000))
+        asyncio.create_task(run_health_server())
         await app.initialize()
         await app.start()
         await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
