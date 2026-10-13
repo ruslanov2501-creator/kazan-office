@@ -2,7 +2,7 @@ import os
 import sys
 import subprocess
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, time
 
 from telegram import (
     Update,
@@ -53,7 +53,29 @@ HOT_LEAD_WORDS = {
     "напишите", "какая цена", "почём", "почем", "свободна ли",
     "можно ли", "актуально", "ещё есть", "еще есть",
 }
+# Служебные вопросы к боту — не темы постов
+BOT_QUESTIONS = {
+    "ты робот?", "ты бот?", "ты человек?", "ты робот", "ты бот",
+    "робот?", "бот?", "ты кто?", "кто ты?", "ты живой?",
+}
+HOW_ARE_YOU = {
+    "как дела?", "как дела", "как ты?", "как ты", "как жизнь?",
+    "что нового?", "как сам?",
+}
+WHAT_CAN_YOU = {
+    "что умеешь?", "что ты умеешь?", "что можешь?", "что ты можешь?",
+    "что умеешь", "что можешь", "возможности?",
+}
 
+BOT_ANSWER = (
+    "Я бот-помощник, хозяин 🤖\n\n"
+    "Моя задача — генерировать посты, публиковать их в канал, "
+    "следить за справочником цен и обрабатывать комментарии в группе.\n\n"
+    "Не человек, но работаю на вас.\n\n"
+    "Чтобы создать пост — напишите тему, например:\n"
+    "«Разбор Приволжского района Казани»"
+)
+HOW_ARE_YOU_ANSWER = "Всё в порядке, хозяин. Готов к работе. 🫡"
 CALL_TO_ACTION = "Задайте свой вопрос или поделитесь своим мнением — нам это важно."
 
 COMMANDS_HINT = (
@@ -416,6 +438,69 @@ async def refine_last_post(update, instruction):
 
 
 # ============ ОБРАБОТЧИК КНОПОК ============
+async def check_prices_monthly(context: ContextTypes.DEFAULT_TYPE):
+    """Напоминание 2-го числа каждого месяца про справочник цен."""
+    import re
+    prices_path = BASE / "data" / "prices.txt"
+    if not prices_path.exists():
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text="⚠️ Хозяин, 2-е число. Справочник цен не найден: data/prices.txt.",
+            )
+        except Exception:
+            pass
+        return
+
+    text = prices_path.read_text(encoding="utf-8")
+    m = re.search(r"Обновлено:\s*(\d{4}-\d{2}-\d{2})", text)
+    if not m:
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text="⚠️ Хозяин, 2-е число. В справочнике нет даты обновления.",
+            )
+        except Exception:
+            pass
+        return
+
+    try:
+        updated = datetime.strptime(m.group(1), "%Y-%m-%d")
+    except ValueError:
+        await context.bot.send_message(
+            chat_id=ADMIN_ID,
+            text="⚠️ Хозяин, 2-е число. Дата в справочнике в неверном формате.",
+        )
+        return
+
+    age = (datetime.now() - updated).days
+
+    if age > 30:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"⚠️ Справочник цен устарел.\n"
+            f"Обновлён {age} дней назад.\n\n"
+            f"Пора обновить — напишите боту новые цены или откройте "
+            f"data/prices.txt."
+        )
+    elif age > 25:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"⏰ Скоро устареет. Обновлён {age} дней назад.\n\n"
+            f"Скоро придётся обновить."
+        )
+    else:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"✅ Справочник свежий. Обновлён {age} дней назад.\n"
+            f"Всё в порядке."
+        )
+
+    try:
+        await context.bot.send_message(chat_id=ADMIN_ID, text=msg)
+    except Exception as e:
+        print(f"[bot] не смог отправить напоминание: {e}")
+
 
 async def handle_button(update, context):
     """Обработка нажатий на кнопки ✅ / ✏️ / ❌."""
@@ -654,6 +739,17 @@ async def handle_message(update, context):
         return
 
     low = text.lower().strip()
+        # Служебные вопросы к боту — не генерировать пост
+    low_norm = low.strip()
+    if low_norm in BOT_QUESTIONS:
+        await update.message.reply_text(BOT_ANSWER)
+        return
+    if low_norm in HOW_ARE_YOU:
+        await update.message.reply_text(HOW_ARE_YOU_ANSWER)
+        return
+    if low_norm in WHAT_CAN_YOU:
+        await show_help(update, context)
+        return
 
     for prefix in REFINE_PREFIXES:
         if low.startswith(prefix):
@@ -691,6 +787,11 @@ async def handle_message(update, context):
         await update.message.reply_text(
             "Хозяин, тема слишком короткая. Напишите подробнее.\n\n" + COMMANDS_HINT
         )
+        return
+
+    # Короткий вопрос (<40 знаков, заканчивается на ?) — не тема поста
+    if text.endswith("?") and len(text) < 40:
+        await update.message.reply_text(BOT_ANSWER)
         return
 
     await generate_post(update, text)
@@ -746,6 +847,18 @@ def main():
     print("[bot] Обработчик групп подключён")
 
     app.add_error_handler(on_error)
+
+        # Напоминание 2-го числа каждого месяца в 9:00
+    try:
+        app.job_queue.run_monthly(
+            check_prices_monthly,
+            when=time(hour=9, minute=0),
+            day=2,
+            name="monthly_prices_check",
+        )
+        print("[job] Напоминание про цены запланировано: 2-е число, 9:00")
+    except Exception as e:
+        print(f"[job] Не смог запланировать напоминание: {e}")
 
     print("Бот запущен. Открой Telegram и напиши /start своему боту.")
     print("Чтобы остановить — нажми Ctrl+C в терминале.")
