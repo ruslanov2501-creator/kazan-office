@@ -1,4 +1,4 @@
-"""RAG-агент для сайта. Отвечает на вопросы клиентов по базе знаний."""
+"""RAG-агент: база знаний + Tavily для погоды/новостей."""
 import os
 import re
 from pathlib import Path
@@ -23,6 +23,23 @@ client = OpenAI(
 )
 MODEL = "openai/gpt-oss-120b"
 
+MAX_CONTEXT_CHARS = 3500
+
+WEB_KEYWORDS = {
+    "погод", "новост", "курс доллара", "курс евро",
+    "афиш", "праздник", "температур", "дожд", "снег", "ветер",
+}
+
+STOP_WORDS = {
+    "есть", "был", "была", "было", "были", "будет", "буду", "будешь",
+    "как", "что", "где", "когда", "какой", "какая", "какие", "какое",
+    "зачем", "почему", "сколько", "это", "тот", "та", "те", "для",
+    "без", "про", "над", "под", "при", "мне", "вам", "нам", "вас",
+    "нас", "мой", "моя", "моё", "мои", "твой", "твоя", "ваш", "ваша",
+    "можно", "надо", "нужно", "хочу", "хочешь", "хотите", "дай", "дайте",
+    "скажи", "скажите", "расскажи", "расскажите", "покажи", "покажите",
+}
+
 
 def load_knowledge():
     docs = {}
@@ -36,11 +53,14 @@ def load_knowledge():
     return docs
 
 
-def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 5):
-    words = set(
-        w.lower() for w in re.findall(r"[\w]+", question, re.UNICODE)
-        if len(w) > 3
-    )
+def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 3):
+    """Ищет абзацы по префиксам слов (4 буквы). Учитывает стоп-слова."""
+    words = set()
+    for w in re.findall(r"[\w]+", question, re.UNICODE):
+        w = w.lower()
+        if len(w) > 3 and w not in STOP_WORDS:
+            words.add(w[:4])
+
     if not words:
         return []
 
@@ -51,36 +71,64 @@ def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 5):
             para_low = para.lower()
             matches = sum(1 for w in words if w in para_low)
             if matches > 0:
-                chunks.append((matches, name, para.strip()))
+                is_header = para.strip().startswith("==") or para.isupper()
+                chunks.append((matches + (1 if is_header else 0), name, para.strip()))
 
     chunks.sort(reverse=True, key=lambda x: x[0])
     return chunks[:max_chunks]
 
 
 def build_context(question: str, docs: dict) -> str:
-    """Собирает контекст: найденные чанки + ключевые файлы целиком."""
+    """Компактный контекст: 3 релевантных абзаца, обрезка по знакам."""
     parts = []
+    total = 0
 
-    chunks = find_relevant_chunks(question, docs, max_chunks=5)
+    chunks = find_relevant_chunks(question, docs, max_chunks=3)
+    for matches, name, para in chunks:
+        piece = f"[{name}]\n{para[:800]}"
+        if total + len(piece) > MAX_CONTEXT_CHARS:
+            break
+        parts.append(piece)
+        total += len(piece)
 
-    if chunks:
-        for matches, name, para in chunks:
-            parts.append(f"[{name}]\n{para}")
-
-    # Всегда подмешиваем ключевые файлы целиком — они небольшие
-    always_include = ["districts.txt", "prices.txt", "metro.txt", "about.txt"]
-    for fname in always_include:
-        if fname in docs:
-            already = any(f"[{fname}]" in p for p in parts)
-            if not already:
-                parts.append(f"[{fname}]\n{docs[fname]}")
-
-    # Если вообще ничего не нашли — вся база
-    if not parts:
-        for name, text in docs.items():
-            parts.append(f"[{name}]\n{text}")
+    if not parts and "about.txt" in docs:
+        parts.append(f"[about.txt]\n{docs['about.txt'][:1000]}")
 
     return "\n\n---\n\n".join(parts)
+
+
+def needs_web_search(question: str) -> bool:
+    low = question.lower()
+    return any(kw in low for kw in WEB_KEYWORDS)
+
+
+def search_web(question: str) -> str:
+    api_key = os.environ.get("TAVILY_API_KEY")
+    if not api_key:
+        return ""
+    try:
+        r = httpx.post(
+            "https://api.tavily.com/search",
+            json={
+                "api_key": api_key,
+                "query": question,
+                "search_depth": "basic",
+                "include_answer": True,
+                "max_results": 3,
+            },
+            timeout=20,
+        )
+        if r.status_code != 200:
+            print(f"[tavily] {r.status_code}: {r.text[:200]}")
+            return ""
+        data = r.json()
+        ans = data.get("answer", "")
+        if ans:
+            return ans
+        return "\n\n".join(item.get("content", "")[:500] for item in data.get("results", [])[:2])
+    except Exception as e:
+        print(f"[tavily] ошибка: {e}")
+        return ""
 
 
 app = FastAPI(title="Казань Недвижимость — ИИ-помощник")
@@ -104,20 +152,16 @@ class Lead(BaseModel):
 
 
 def send_lead_to_telegram(name: str, phone: str, comment: str) -> bool:
-    """Отправляет заявку в Telegram хозяину."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     admin_id = os.environ.get("TELEGRAM_ADMIN_ID")
     if not token or not admin_id:
-        print("[lead] нет TELEGRAM_BOT_TOKEN или TELEGRAM_ADMIN_ID")
         return False
-
     text = (
         f"🔥 НОВАЯ ЗАЯВКА С САЙТА\n\n"
         f"👤 Имя: {name}\n"
         f"📞 Телефон: {phone}\n"
         f"💬 Комментарий: {comment or '—'}"
     )
-
     try:
         r = httpx.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
@@ -126,7 +170,7 @@ def send_lead_to_telegram(name: str, phone: str, comment: str) -> bool:
         )
         return r.status_code == 200
     except Exception as e:
-        print(f"[lead] ошибка отправки: {e}")
+        print(f"[lead] {e}")
         return False
 
 
@@ -143,42 +187,50 @@ def ask(body: Question):
 
     docs = load_knowledge()
     if not docs:
-        return {"a": "База знаний пуста. Сообщите администратору."}
+        return {"a": "База знаний пуста."}
+
+    if needs_web_search(question):
+        print(f"[ask] Tavily: {question[:80]}")
+        web = search_web(question)
+        if web:
+            try:
+                r = client.chat.completions.create(
+                    model=MODEL,
+                    messages=[
+                        {"role": "system", "content":
+                            "Ты помощник агентства «Новоселье» в Казани. "
+                            "Отвечай по информации из интернета, кратко, по-русски, без markdown. "
+                            "В конце добавь: помощь с недвижимостью — @rt_888_rt."},
+                        {"role": "user", "content": f"ИНФОРМАЦИЯ:\n{web[:2000]}\n\nВОПРОС: {question}"},
+                    ],
+                    temperature=0.3,
+                )
+                return {"a": r.choices[0].message.content.strip()}
+            except Exception as e:
+                return {"a": f"Ошибка: {str(e)[:200]}"}
 
     context = build_context(question, docs)
+    print(f"[ask] Контекст: {len(context)} знаков")
 
     system_prompt = (
-        "Ты — вежливый помощник агентства недвижимости «Новоселье» в Казани.\n"
-        "Отвечай ТОЛЬКО по предоставленному контексту.\n"
-        "Если ответа в контексте нет — скажи: «Не могу ответить точно, "
-        "напишите нам: @rt_888_rt или позвоните +7 960 048-27-18».\n"
-        "Не выдумывай факты, цифры, названия.\n"
-        "Отвечай кратко, по-русски, дружелюбно.\n"
-        "НЕ используй markdown (**жирный**, *курсив*, ##). Только обычный текст.\n"
-        "Если вопрос про районы, метро, цены, услуги — это точно есть "
-        "в контексте, найди и ответь."
+        "Ты — помощник агентства недвижимости «Новоселье» в Казани.\n"
+        "Отвечай ТОЛЬКО по контексту. Если ответа нет — напиши: "
+        "«Не могу ответить точно, напишите @rt_888_rt или позвоните +7 960 048-27-18».\n"
+        "Не выдумывай факты. Без markdown. Кратко, по-русски, дружелюбно."
     )
-
-    user_prompt = (
-        f"КОНТЕКСТ:\n{context}\n\n"
-        f"ВОПРОС: {question}\n\n"
-        f"Ответь на вопрос по контексту."
-    )
-
     try:
-        response = client.chat.completions.create(
+        r = client.chat.completions.create(
             model=MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": f"КОНТЕКСТ:\n{context}\n\nВОПРОС: {question}"},
             ],
             temperature=0.3,
+            max_tokens=500,
         )
-        answer = response.choices[0].message.content.strip()
+        return {"a": r.choices[0].message.content.strip()}
     except Exception as e:
-        answer = f"Ошибка при обработке вопроса: {str(e)[:200]}"
-
-    return {"a": answer}
+        return {"a": f"Ошибка: {str(e)[:200]}"}
 
 
 @app.post("/lead")
@@ -186,14 +238,11 @@ def lead(body: Lead):
     name = (body.name or "").strip()
     phone = (body.phone or "").strip()
     comment = (body.comment or "").strip()
-
     if not name or not phone:
         return {"ok": False, "msg": "Укажите имя и телефон."}
-
-    sent = send_lead_to_telegram(name, phone, comment)
-    if sent:
+    if send_lead_to_telegram(name, phone, comment):
         return {"ok": True, "msg": "Заявка принята. Мы свяжемся с вами в ближайшее время."}
-    return {"ok": False, "msg": "Не удалось отправить. Позвоните: +7 960 048-27-18"}
+    return {"ok": False, "msg": "Не удалось. Позвоните: +7 960 048-27-18"}
 
 
 if __name__ == "__main__":
