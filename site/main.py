@@ -57,6 +57,32 @@ def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 5):
     return chunks[:max_chunks]
 
 
+def build_context(question: str, docs: dict) -> str:
+    """Собирает контекст: найденные чанки + ключевые файлы целиком."""
+    parts = []
+
+    chunks = find_relevant_chunks(question, docs, max_chunks=5)
+
+    if chunks:
+        for matches, name, para in chunks:
+            parts.append(f"[{name}]\n{para}")
+
+    # Всегда подмешиваем ключевые файлы целиком — они небольшие
+    always_include = ["districts.txt", "prices.txt", "metro.txt", "about.txt"]
+    for fname in always_include:
+        if fname in docs:
+            already = any(f"[{fname}]" in p for p in parts)
+            if not already:
+                parts.append(f"[{fname}]\n{docs[fname]}")
+
+    # Если вообще ничего не нашли — вся база
+    if not parts:
+        for name, text in docs.items():
+            parts.append(f"[{name}]\n{text}")
+
+    return "\n\n---\n\n".join(parts)
+
+
 app = FastAPI(title="Казань Недвижимость — ИИ-помощник")
 
 app.add_middleware(
@@ -119,18 +145,7 @@ def ask(body: Question):
     if not docs:
         return {"a": "База знаний пуста. Сообщите администратору."}
 
-    chunks = find_relevant_chunks(question, docs, max_chunks=5)
-
-    if not chunks:
-        return {"a": (
-            "Извините, я не нашёл ответа в базе знаний. "
-            "Задайте вопрос иначе или напишите нам: @rt_888_rt"
-        )}
-
-    context_parts = []
-    for matches, name, para in chunks:
-        context_parts.append(f"[{name}]\n{para}")
-    context = "\n\n---\n\n".join(context_parts)
+    context = build_context(question, docs)
 
     system_prompt = (
         "Ты — вежливый помощник агентства недвижимости «Новоселье» в Казани.\n"
@@ -138,7 +153,10 @@ def ask(body: Question):
         "Если ответа в контексте нет — скажи: «Не могу ответить точно, "
         "напишите нам: @rt_888_rt или позвоните +7 960 048-27-18».\n"
         "Не выдумывай факты, цифры, названия.\n"
-        "Отвечай кратко, по-русски, дружелюбно."
+        "Отвечай кратко, по-русски, дружелюбно.\n"
+        "НЕ используй markdown (**жирный**, *курсив*, ##). Только обычный текст.\n"
+        "Если вопрос про районы, метро, цены, услуги — это точно есть "
+        "в контексте, найди и ответь."
     )
 
     user_prompt = (
