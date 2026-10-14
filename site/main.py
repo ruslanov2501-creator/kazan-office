@@ -23,7 +23,7 @@ client = OpenAI(
 )
 MODEL = "openai/gpt-oss-120b"
 
-MAX_CONTEXT_CHARS = 3500
+MAX_CONTEXT_CHARS = 7500
 
 WEB_KEYWORDS = {
     "погод", "новост", "курс доллара", "курс евро",
@@ -54,7 +54,7 @@ def load_knowledge():
 
 
 def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 3):
-    """Ищет абзацы по префиксам слов (4 буквы). Учитывает стоп-слова."""
+    """Поиск по префиксам слов (4 буквы), учёт стоп-слов."""
     words = set()
     for w in re.findall(r"[\w]+", question, re.UNICODE):
         w = w.lower()
@@ -71,7 +71,7 @@ def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 3):
             para_low = para.lower()
             matches = sum(1 for w in words if w in para_low)
             if matches > 0:
-                is_header = para.strip().startswith("==") or para.isupper()
+                is_header = para.strip().startswith("==") or para.strip().isupper()
                 chunks.append((matches + (1 if is_header else 0), name, para.strip()))
 
     chunks.sort(reverse=True, key=lambda x: x[0])
@@ -79,20 +79,27 @@ def find_relevant_chunks(question: str, docs: dict, max_chunks: int = 3):
 
 
 def build_context(question: str, docs: dict) -> str:
-    """Компактный контекст: 3 релевантных абзаца, обрезка по знакам."""
+    """Начало каждого файла + релевантные абзацы. Лимит по знакам."""
     parts = []
     total = 0
 
-    chunks = find_relevant_chunks(question, docs, max_chunks=3)
-    for matches, name, para in chunks:
-        piece = f"[{name}]\n{para[:800]}"
+    # 1. Первые 600 знаков каждого файла (там «ИТОГО», «ВСЕГО», «О НАС»)
+    for name, text in docs.items():
+        head = text[:600].strip()
+        piece = f"[{name} — начало]\n{head}"
         if total + len(piece) > MAX_CONTEXT_CHARS:
             break
         parts.append(piece)
         total += len(piece)
 
-    if not parts and "about.txt" in docs:
-        parts.append(f"[about.txt]\n{docs['about.txt'][:1000]}")
+    # 2. Релевантные абзацы (по смыслу вопроса)
+    chunks = find_relevant_chunks(question, docs, max_chunks=3)
+    for matches, name, para in chunks:
+        piece = f"[{name}]\n{para[:1200]}"
+        if total + len(piece) > MAX_CONTEXT_CHARS:
+            break
+        parts.append(piece)
+        total += len(piece)
 
     return "\n\n---\n\n".join(parts)
 
@@ -189,6 +196,7 @@ def ask(body: Question):
     if not docs:
         return {"a": "База знаний пуста."}
 
+    # Погода/новости → Tavily
     if needs_web_search(question):
         print(f"[ask] Tavily: {question[:80]}")
         web = search_web(question)
@@ -198,9 +206,9 @@ def ask(body: Question):
                     model=MODEL,
                     messages=[
                         {"role": "system", "content":
-                            "Ты помощник агентства «Новоселье» в Казани. "
-                            "Отвечай по информации из интернета, кратко, по-русски, без markdown. "
-                            "В конце добавь: помощь с недвижимостью — @rt_888_rt."},
+                            "Ты Дмитрий, эксперт по недвижимости Казани. "
+                            "Отвечай на вопрос как живой человек, кратко, по-русски. "
+                            "Без markdown. В конце добавь: помощь с недвижимостью — @rt_888_rt."},
                         {"role": "user", "content": f"ИНФОРМАЦИЯ:\n{web[:2000]}\n\nВОПРОС: {question}"},
                     ],
                     temperature=0.3,
@@ -209,15 +217,40 @@ def ask(body: Question):
             except Exception as e:
                 return {"a": f"Ошибка: {str(e)[:200]}"}
 
+    # База знаний
     context = build_context(question, docs)
     print(f"[ask] Контекст: {len(context)} знаков")
 
     system_prompt = (
-        "Ты — помощник агентства недвижимости «Новоселье» в Казани.\n"
-        "Отвечай ТОЛЬКО по контексту. Если ответа нет — напиши: "
-        "«Не могу ответить точно, напишите @rt_888_rt или позвоните +7 960 048-27-18».\n"
-        "Не выдумывай факты. Без markdown. Кратко, по-русски, дружелюбно."
+        "Ты — Дмитрий, эксперт по недвижимости Казани из агентства «Новоселье».\n"
+        "\n"
+        "КРИТИЧЕСКИ ВАЖНО — используй ТОЛЬКО информацию из блока КОНТЕКСТ.\n"
+        "НЕ используй свои знания о Казани. Если факта нет в КОНТЕКСТЕ — не говори его.\n"
+        "\n"
+        "ПРАВИЛА:\n"
+        "1. Названия парков, улиц, районов, маршрутов пиши ТОЧНО как в КОНТЕКСТЕ.\n"
+        "   Например: «парк Горького» (не «Горький»), «парк Чёрное озеро».\n"
+        "2. Цены бери только из КОНТЕКСТА. Если в КОНТЕКСТЕ есть цифры — используй их.\n"
+        "3. НЕ перечисляй парки, которых нет в КОНТЕКСТЕ.\n"
+        "4. НЕ добавляй концовок про @rt_888_rt — просто ответь на вопрос.\n"
+        "5. Если в КОНТЕКСТЕ нет ответа — ответь ровно: "
+        "«Не могу ответить точно. Напишите: @rt_888_rt».\n"
+        "6. Отвечай как живой человек, дружелюбно, без markdown.\n"
+        "   Если вопрос «какие» — перечисли 5-7 названий из КОНТЕКСТА.\n"
+        "   Не пиши односложно. Минимум 2-3 предложения.\n"
+        "7. НИКОГДА не пиши фразы: «в приведённом списке», «в списке», "
+        "«в описании», «в описаниях», «согласно данным», «в информации», "
+        "«контекст», «источник», «предоставленный».\n"
+        "8. ВАЖНО: то, что ты видишь в КОНТЕКСТЕ — это ТОЛЬКО ФРАГМЕНТЫ. "
+        "НЕ пиши «в списке упомянуто», «в приведённых данных». "
+        "Это НЕ полный список.\n"
+        "9. Если вопрос начинается со слова «сколько» — найди в начале файла "
+        "строку «ИТОГО», «ВСЕГО» или «Всего» и используй её. "
+        "Например: «ИТОГО: в Казани 170 парков» → отвечай «170 парков».\n"
+        "10. Если вопрос «какие» — перечисли 5-7 названий и добавь: "
+        "«расскажу подробнее о любом».\n"
     )
+
     try:
         r = client.chat.completions.create(
             model=MODEL,
@@ -226,7 +259,7 @@ def ask(body: Question):
                 {"role": "user", "content": f"КОНТЕКСТ:\n{context}\n\nВОПРОС: {question}"},
             ],
             temperature=0.3,
-            max_tokens=500,
+            max_tokens=800,
         )
         return {"a": r.choices[0].message.content.strip()}
     except Exception as e:
