@@ -1,5 +1,7 @@
-fastapi
-uvicorn
+python-telegram-bot[job-queue]==22.8
 openai
 python-dotenv
+fastapi
+uvicorn
 httpx
+pydantic
