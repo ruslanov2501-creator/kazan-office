@@ -72,7 +72,7 @@
     display: flex;
     gap: 8px;
   }
-  input[type="text"] {
+  input[type="text"], input[type="tel"] {
     flex: 1;
     padding: 14px 16px;
     border-radius: 10px;
@@ -82,7 +82,7 @@
     font-size: 15px;
     outline: none;
   }
-  input[type="text"]:focus {
+  input[type="text"]:focus, input[type="tel"]:focus {
     border-color: #c5ef4a;
   }
   button {
@@ -107,6 +107,70 @@
     color: #c5ef4a;
     text-decoration: none;
   }
+  .lead-form {
+    width: min(100%, 640px);
+    margin-top: 40px;
+    padding: 24px;
+    background: #14181b;
+    border: 1px solid #232a30;
+    border-radius: 12px;
+  }
+  .lead-form h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: #c5ef4a;
+  }
+  .lead-form p {
+    margin: 0 0 16px;
+    color: #9aa49f;
+    font-size: 14px;
+  }
+  .form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .lead-form input, .lead-form textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #333c43;
+    background: #0e1113;
+    color: #fff;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+  .lead-form input:focus, .lead-form textarea:focus {
+    border-color: #c5ef4a;
+  }
+  .lead-form textarea {
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+  .lead-form button {
+    width: 100%;
+    padding: 14px 22px;
+    border-radius: 8px;
+    border: 0;
+    background: #c5ef4a;
+    color: #0e1113;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .lead-form button:hover { background: #d4ff5c; }
+  .lead-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .lead-result {
+    margin-top: 12px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .lead-result.ok { color: #6ee06e; }
+  .lead-result.err { color: #e06e6e; }
+  @media (max-width: 640px) {
+    .form-row { flex-direction: column; }
+  }
 </style>
 </head>
 <body>
@@ -126,8 +190,20 @@
   </div>
 </div>
 
+<div class="lead-form">
+  <h2>📩 Оставить заявку</h2>
+  <p>Оставьте контакты — Дмитрий или Неля свяжутся с вами в течение 30 минут.</p>
+  <div class="form-row">
+    <input type="text" id="l-name" placeholder="Ваше имя" autocomplete="name">
+    <input type="tel" id="l-phone" placeholder="Телефон" autocomplete="tel">
+  </div>
+  <textarea id="l-comment" placeholder="Что вас интересует? (район, бюджет, сроки)" rows="3"></textarea>
+  <button id="l-send" onclick="sendLead()">Отправить заявку</button>
+  <div id="l-result" class="lead-result"></div>
+</div>
+
 <div class="contacts">
-  Связаться напрямую: <a href="https://t.me/rt_888_rt" target="_blank">@rt_888_rt</a> · +7 960 048-27-18
+  Или свяжитесь напрямую: <a href="https://t.me/rt_888_rt" target="_blank">@rt_888_rt</a> · +7 960 048-27-18
 </div>
 
 <script>
@@ -168,6 +244,45 @@ async function ask() {
   } finally {
     btn.disabled = false;
     input.focus();
+  }
+}
+
+async function sendLead() {
+  const name = document.getElementById("l-name").value.trim();
+  const phone = document.getElementById("l-phone").value.trim();
+  const comment = document.getElementById("l-comment").value.trim();
+  const btn = document.getElementById("l-send");
+  const res = document.getElementById("l-result");
+
+  if (!name || !phone) {
+    res.className = "lead-result err";
+    res.textContent = "Укажите имя и телефон.";
+    return;
+  }
+
+  btn.disabled = true;
+  res.className = "lead-result";
+  res.textContent = "Отправляю...";
+
+  try {
+    const r = await fetch("/lead", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name: name, phone: phone, comment: comment}),
+    });
+    const d = await r.json();
+    res.className = "lead-result " + (d.ok ? "ok" : "err");
+    res.textContent = d.msg;
+    if (d.ok) {
+      document.getElementById("l-name").value = "";
+      document.getElementById("l-phone").value = "";
+      document.getElementById("l-comment").value = "";
+    }
+  } catch (e) {
+    res.className = "lead-result err";
+    res.textContent = "Ошибка: " + e.message;
+  } finally {
+    btn.disabled = false;
   }
 }
 

@@ -3,6 +3,7 @@ import os
 import re
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -70,6 +71,39 @@ class Question(BaseModel):
     q: str
 
 
+class Lead(BaseModel):
+    name: str
+    phone: str
+    comment: str = ""
+
+
+def send_lead_to_telegram(name: str, phone: str, comment: str) -> bool:
+    """Отправляет заявку в Telegram хозяину."""
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    admin_id = os.environ.get("TELEGRAM_ADMIN_ID")
+    if not token or not admin_id:
+        print("[lead] нет TELEGRAM_BOT_TOKEN или TELEGRAM_ADMIN_ID")
+        return False
+
+    text = (
+        f"🔥 НОВАЯ ЗАЯВКА С САЙТА\n\n"
+        f"👤 Имя: {name}\n"
+        f"📞 Телефон: {phone}\n"
+        f"💬 Комментарий: {comment or '—'}"
+    )
+
+    try:
+        r = httpx.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": int(admin_id), "text": text},
+            timeout=15,
+        )
+        return r.status_code == 200
+    except Exception as e:
+        print(f"[lead] ошибка отправки: {e}")
+        return False
+
+
 @app.get("/")
 def index():
     return FileResponse(SITE_DIR / "index.html")
@@ -127,6 +161,21 @@ def ask(body: Question):
         answer = f"Ошибка при обработке вопроса: {str(e)[:200]}"
 
     return {"a": answer}
+
+
+@app.post("/lead")
+def lead(body: Lead):
+    name = (body.name or "").strip()
+    phone = (body.phone or "").strip()
+    comment = (body.comment or "").strip()
+
+    if not name or not phone:
+        return {"ok": False, "msg": "Укажите имя и телефон."}
+
+    sent = send_lead_to_telegram(name, phone, comment)
+    if sent:
+        return {"ok": True, "msg": "Заявка принята. Мы свяжемся с вами в ближайшее время."}
+    return {"ok": False, "msg": "Не удалось отправить. Позвоните: +7 960 048-27-18"}
 
 
 if __name__ == "__main__":
