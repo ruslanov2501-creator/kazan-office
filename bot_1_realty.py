@@ -289,6 +289,39 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ============ ОБРАБОТЧИК КНОПОК ============
+async def handle_kb_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Обработка кнопок базы знаний."""
+    query = update.callback_query
+    if query is None:
+        return
+
+    if query.from_user is None or query.from_user.id != ADMIN_ID:
+        await query.answer("Только для хозяина.", show_alert=True)
+        return
+
+    await query.answer()
+
+    data = query.data or ""
+    if not data.startswith("kb:"):
+        return
+
+    target = data[3:]
+
+    if target == "cancel":
+        context.user_data.pop("kb_target", None)
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text("❌ Отменено.")
+        return
+
+    # Сохраняем выбранный файл и просим текст
+    context.user_data["kb_target"] = target
+    await query.edit_message_reply_markup(reply_markup=None)
+    await query.message.reply_text(
+        f"✏️ Файл: {target}\n\n"
+        f"Напишите текст — я добавлю его в конец файла.\n"
+        f"Чтобы отменить — напишите «отмена»."
+    )
+
 
 async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -523,6 +556,17 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     low = text.lower().strip()
+    # Если выбрали файл через кнопку — ждём текст для базы знаний
+    kb_target = context.user_data.get("kb_target")
+    if kb_target:
+        if low.strip(" !?.,;:") in {"отмена", "cancel", "стоп"}:
+            context.user_data.pop("kb_target", None)
+            await update.message.reply_text("❌ Отменено.")
+            return
+        ok, msg = ku.append_to_knowledge(kb_target, text)
+        context.user_data.pop("kb_target", None)
+        await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+        return
 
     # 1. Правка поста: «переделай: ...»
     for prefix in cfg.REFINE_PREFIXES:
@@ -634,11 +678,23 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             payload = text[len(prefix):].strip()
             if not payload:
                 await update.message.reply_text(
-                    "Хозяин, формат такой:\n"
-                    "добавь в базу districts.txt: Ново-Савиновский — самый густонаселённый\n\n"
-                    "Список файлов — напишите «базы»."
-                )
-                return
+    # 3.6. Показать список баз с кнопками
+    if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
+        lines = ["📚 База знаний сайта:\n"]
+        for fname, desc in cfg.KNOWLEDGE_FILES.items():
+            lines.append(f"• {fname} — {desc}")
+
+        keyboard = [
+            [InlineKeyboardButton(fname, callback_data=f"kb:{fname}")]
+            for fname in cfg.KNOWLEDGE_FILES
+        ]
+        keyboard.append([InlineKeyboardButton("❌ Отмена", callback_data="kb:cancel")])
+
+        await update.message.reply_text(
+            "\n".join(lines) + "\n\n👇 Выбери файл, куда добавить:",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+        )
+        return
             # Ожидаем "имя_файла: текст"
             if ":" in payload:
                 filename, content = payload.split(":", 1)
@@ -817,7 +873,7 @@ def main():
     app.add_handler(CommandHandler("post", cmd_post))
     app.add_handler(CommandHandler("publish", cmd_publish))
     app.add_handler(CommandHandler("prices", cmd_prices))
-
+    app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
     app.add_handler(CallbackQueryHandler(handle_button))
 
     app.add_handler(
