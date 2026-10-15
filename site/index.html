@@ -29,7 +29,7 @@
     font-size: 14px;
   }
   .chat {
-    width: min(100%, 640px);
+    width: min(100%, 960px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -38,8 +38,7 @@
     background: #14181b;
     border-radius: 12px;
     padding: 20px;
-    min-height: 300px;
-    max-height: 60vh;
+    max-height: 45vh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -81,6 +80,7 @@
     color: #fff;
     font-size: 15px;
     outline: none;
+    font-family: inherit;
   }
   input[type="text"]:focus, input[type="tel"]:focus {
     border-color: #c5ef4a;
@@ -97,19 +97,21 @@
   }
   button:hover { background: #d4ff5c; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .contacts {
-    margin-top: 20px;
-    text-align: center;
-    color: #9aa49f;
-    font-size: 13px;
+
+  .two-cols {
+    width: min(100%, 960px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 32px;
+    align-items: start;
   }
-  .contacts a {
-    color: #c5ef4a;
-    text-decoration: none;
+  @media (max-width: 760px) {
+    .two-cols { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; }
   }
+
   .lead-form {
-    width: min(100%, 640px);
-    margin-top: 40px;
     padding: 24px;
     background: #14181b;
     border: 1px solid #232a30;
@@ -168,20 +170,54 @@
   }
   .lead-result.ok { color: #6ee06e; }
   .lead-result.err { color: #e06e6e; }
-  @media (max-width: 640px) {
-    .form-row { flex-direction: column; }
+
+  .market-panel {
+    padding: 24px;
+    background: #14181b;
+    border: 1px solid #232a30;
+    border-radius: 12px;
+  }
+  .market-panel h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+    color: #c5ef4a;
+  }
+  .market-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #1a2025;
+    font-size: 14px;
+  }
+  .market-item:last-child { border-bottom: none; }
+  .market-label { color: #9aa49f; }
+  .market-value { font-weight: 700; color: #e8eae5; }
+  .market-updated {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #5a656e;
+  }
+
+  .contacts {
+    margin-top: 32px;
+    text-align: center;
+    color: #9aa49f;
+    font-size: 13px;
+  }
+  .contacts a {
+    color: #c5ef4a;
+    text-decoration: none;
   }
 </style>
 </head>
 <body>
 
 <h1>🏡 Казань · Недвижимость · Переезд</h1>
-<p class="subtitle">ИИ-помощник ответит на ваши вопросы о недвижимости Казани</p>
-
+<p class="subtitle">Агентство Недвижимости «Новоселье» — работаем в Казани с 2007 г.</p>
 <div class="chat">
   <div class="messages" id="messages">
     <div class="msg bot">
-      Здравствуйте! Я — ИИ-помощник Дмитрия и Нели. Спросите что угодно о недвижимости Казани, районах, ценах, метро.
+      Здравствуйте! Я секретарь Агентства недвижимости «НОВОСЕЛЬЕ». Спросите что угодно о недвижимости Казани — районах, ценах, метро.
     </div>
   </div>
   <div class="input-row">
@@ -190,16 +226,23 @@
   </div>
 </div>
 
-<div class="lead-form">
-  <h2>📩 Оставить заявку</h2>
-  <p>Оставьте контакты — Дмитрий или Неля свяжутся с вами в течение 30 минут.</p>
-  <div class="form-row">
-    <input type="text" id="l-name" placeholder="Ваше имя" autocomplete="name">
-    <input type="tel" id="l-phone" placeholder="Телефон" autocomplete="tel">
+<div class="two-cols">
+  <div class="lead-form">
+    <h2>📩 Оставить заявку</h2>
+    <p>Оставьте контакты — Дмитрий или Неля свяжутся с вами в течение 30 минут.</p>
+    <div class="form-row">
+      <input type="text" id="l-name" placeholder="Ваше имя" autocomplete="name">
+      <input type="tel" id="l-phone" placeholder="Телефон" autocomplete="tel">
+    </div>
+    <textarea id="l-comment" placeholder="Что вас интересует? (район, бюджет, сроки)" rows="3"></textarea>
+    <button id="l-send" onclick="sendLead()">Отправить заявку</button>
+    <div id="l-result" class="lead-result"></div>
   </div>
-  <textarea id="l-comment" placeholder="Что вас интересует? (район, бюджет, сроки)" rows="3"></textarea>
-  <button id="l-send" onclick="sendLead()">Отправить заявку</button>
-  <div id="l-result" class="lead-result"></div>
+
+  <div class="market-panel">
+    <h2>📊 Рыночный пульс</h2>
+    <div id="market-content">Загрузка...</div>
+  </div>
 </div>
 
 <div class="contacts">
@@ -211,10 +254,15 @@ const messages = document.getElementById("messages");
 const input = document.getElementById("q");
 const btn = document.getElementById("send");
 
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function addMsg(text, role) {
   const d = document.createElement("div");
   d.className = "msg " + role;
-  d.textContent = text;
+  const safe = escapeHtml(text);
+  d.innerHTML = safe.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   messages.appendChild(d);
   messages.scrollTop = messages.scrollHeight;
   return d;
@@ -251,7 +299,7 @@ async function sendLead() {
   const name = document.getElementById("l-name").value.trim();
   const phone = document.getElementById("l-phone").value.trim();
   const comment = document.getElementById("l-comment").value.trim();
-  const btn = document.getElementById("l-send");
+  const lbtn = document.getElementById("l-send");
   const res = document.getElementById("l-result");
 
   if (!name || !phone) {
@@ -260,7 +308,7 @@ async function sendLead() {
     return;
   }
 
-  btn.disabled = true;
+  lbtn.disabled = true;
   res.className = "lead-result";
   res.textContent = "Отправляю...";
 
@@ -282,9 +330,30 @@ async function sendLead() {
     res.className = "lead-result err";
     res.textContent = "Ошибка: " + e.message;
   } finally {
-    btn.disabled = false;
+    lbtn.disabled = false;
   }
 }
+
+async function loadMarket() {
+  try {
+    const r = await fetch("/market");
+    const d = await r.json();
+    const el = document.getElementById("market-content");
+    if (d.error) { el.textContent = "Данные временно недоступны."; return; }
+    el.innerHTML =
+      '<div class="market-item"><span class="market-label">Ипотека, новостройки</span><span class="market-value">' + d.mortgage.primary + '</span></div>' +
+      '<div class="market-item"><span class="market-label">Ипотека, вторичка</span><span class="market-value">' + d.mortgage.secondary + '</span></div>' +
+      '<div class="market-item"><span class="market-label">Семейная ипотека</span><span class="market-value">' + d.mortgage.family + '</span></div>' +
+      '<div class="market-item"><span class="market-label">Первый взнос</span><span class="market-value">от ' + d.down_payment.min_percent + '</span></div>' +
+      '<div class="market-item"><span class="market-label">Новостройки, за кв.м</span><span class="market-value">' + d.price_per_sqm.new_build_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
+      '<div class="market-item"><span class="market-label">Вторичка, за кв.м</span><span class="market-value">' + d.price_per_sqm.secondary_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
+      '<div class="market-item"><span class="market-label">Средняя 1-комн.</span><span class="market-value">' + d.average_price.one_room.toLocaleString("ru-RU") + ' ₽</span></div>' +
+      '<div class="market-updated">Обновлено: ' + d.updated + '</div>';
+  } catch (e) {
+    document.getElementById("market-content").textContent = "Не удалось загрузить данные.";
+  }
+}
+loadMarket();
 
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter") ask();

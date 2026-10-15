@@ -1,0 +1,24 @@
+{
+  "updated": "2026-10-15",
+  "mortgage": {
+    "primary": "от 15,7%",
+    "secondary": "от 16,0%",
+    "house_building": "от 17,6%",
+    "family": "от 5,5%",
+    "it": "от 4,5%"
+  },
+  "down_payment": {
+    "min_percent": "20,1%",
+    "recommended": "30%"
+  },
+  "price_per_sqm": {
+    "new_build_median": 254000,
+    "secondary_median": 211000
+  },
+  "average_price": {
+    "studio": 5800000,
+    "one_room": 7800000,
+    "two_room": 10400000,
+    "three_room": 11500000
+  }
+}

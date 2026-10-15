@@ -180,6 +180,14 @@ def send_lead_to_telegram(name: str, phone: str, comment: str) -> bool:
         print(f"[lead] {e}")
         return False
 
+@app.get("/market")
+def market():
+    import json
+    path = BASE / "data" / "market.json"
+    if not path.exists():
+        return {"error": "market.json not found"}
+    return json.loads(path.read_text(encoding="utf-8"))
+
 
 @app.get("/")
 def index():
@@ -232,6 +240,9 @@ def ask(body: Question):
         "   Например: «парк Горького» (не «Горький»), «парк Чёрное озеро».\n"
         "2. Цены бери только из КОНТЕКСТА. Если в КОНТЕКСТЕ есть цифры — используй их.\n"
         "3. НЕ перечисляй парки, которых нет в КОНТЕКСТЕ.\n"
+                "3.5. Если ответ содержит ЦЕНЫ (квартир, кв.м, ипотеки) — "
+        "в конце обязательно добавь фразу: «Окончательную цену лучше "
+        "уточнять у наших специалистов — мы рады Вам помочь!»\n"
         "4. НЕ добавляй концовок про @rt_888_rt — просто ответь на вопрос.\n"
         "5. Если в КОНТЕКСТЕ нет ответа — ответь ровно: "
         "«Не могу ответить точно. Напишите: @rt_888_rt».\n"
