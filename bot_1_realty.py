@@ -29,7 +29,7 @@ import db  # noqa: E402
 import bot_config as cfg  # noqa: E402
 import bot_utils as u  # noqa: E402
 import market_updater as mu  # noqa: E402
-
+import knowledge_updater as ku
 load_dotenv()
 
 BASE = Path(__file__).resolve().parent
@@ -628,6 +628,44 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 await update.message.reply_text(f"❌ Ошибка: {str(e)[:300]}")
             return
+    # 3.5. Добавление в базу знаний сайта
+    for prefix in cfg.KNOWLEDGE_ADD_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if not payload:
+                await update.message.reply_text(
+                    "Хозяин, формат такой:\n"
+                    "добавь в базу districts.txt: Ново-Савиновский — самый густонаселённый\n\n"
+                    "Список файлов — напишите «базы»."
+                )
+                return
+            # Ожидаем "имя_файла: текст"
+            if ":" in payload:
+                filename, content = payload.split(":", 1)
+                filename = filename.strip()
+                content = content.strip()
+            else:
+                # Имя файла не указано — кладём в faq.txt
+                filename = "faq.txt"
+                content = payload
+
+            if not content:
+                await update.message.reply_text("Хозяин, текст после имени файла пустой.")
+                return
+
+            ok, msg = ku.append_to_knowledge(filename, content)
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
+
+    # 3.6. Показать список баз
+    if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
+        lines = ["📚 База знаний сайта:\n"]
+        for fname, desc in cfg.KNOWLEDGE_FILES.items():
+            lines.append(f"• {fname} — {desc}")
+        lines.append("\nЧтобы добавить:")
+        lines.append("добавь в базу districts.txt: <текст>")
+        await update.message.reply_text("\n".join(lines))
+        return
 
     # 4. Служебные вопросы
     low_norm = low.strip()
