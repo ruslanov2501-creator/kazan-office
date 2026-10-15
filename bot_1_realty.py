@@ -2,6 +2,7 @@
 import os
 import sys
 import asyncio
+import json
 from pathlib import Path
 from datetime import datetime, time
 
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "agents"))
 import db  # noqa: E402
 import bot_config as cfg  # noqa: E402
 import bot_utils as u  # noqa: E402
+import market_updater as mu  # noqa: E402
 
 load_dotenv()
 
@@ -38,8 +40,7 @@ GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
 
 
 async def run_health_server(port: int = None):
-    """Мини-HTTP-сервер для хостинга: отвечает OK, чтобы Render думал,
-    что это сайт, и не выключал сервис."""
+    """Мини-HTTP-сервер для хостинга: отвечает OK."""
     from aiohttp import web
 
     if port is None:
@@ -263,11 +264,10 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "✏️ Правка поста через текст:\n"
         "• переделай: <что менять> — исправить последний пост\n\n"
         "💰 Обновление цен:\n"
-        "• обнови цены: <список> — обновить справочник\n"
-        "  Пример:\n"
-        "  обнови цены:\n"
-        "  Студия новостройка: от 6 000 000\n"
-        "  1-комн вторичка: от 5 000 000\n\n"
+        "• обнови цены: <список> — обновить справочник\n\n"
+        "📊 Обновление Рыночного пульса на сайте:\n"
+        "• обнови рынок: new_build=220000, secondary=150000, "
+        "primary=15,7%, secondary_mort=16%, one_room=7800000\n\n"
         "📋 Очередь:\n"
         "• очередь — последние 10 постов и статусы\n\n"
         "📢 Публикация в канал:\n"
@@ -524,7 +524,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     low = text.lower().strip()
 
-    # 1. Правка поста
+    # 1. Правка поста: «переделай: ...»
     for prefix in cfg.REFINE_PREFIXES:
         if low.startswith(prefix):
             instruction = text[len(prefix):].strip()
@@ -537,7 +537,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await refine_last_post(update, instruction)
             return
 
-    # 2. Обновление цен
+    # 2. Обновление цен: «обнови цены: ...»
     for prefix in cfg.PRICE_UPDATE_PREFIXES:
         if low.startswith(prefix):
             new_prices = text[len(prefix):].strip()
@@ -567,7 +567,69 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text(f"❌ Ошибка обновления: {str(e)[:500]}")
             return
 
-    # 3. Служебные вопросы
+    # 3. Обновление market.json (Рыночный пульс на сайте)
+    for prefix in cfg.MARKET_UPDATE_PREFIXES:
+        if low.startswith(prefix):
+            data_text = text[len(prefix):].strip()
+            if not data_text:
+                await update.message.reply_text(
+                    "Хозяин, пришлите данные после «обнови рынок:».\n\n"
+                    "Формат через запятую:\n"
+                    "обнови рынок: new_build=220000, secondary=150000, "
+                    "primary=15,7%, secondary_mort=16%, one_room=7800000\n\n"
+                    "Ключи:\n"
+                    "• new_build — цена новостройки за кв.м\n"
+                    "• secondary — цена вторички за кв.м\n"
+                    "• primary — ставка ипотеки новостройки\n"
+                    "• secondary_mort — ставка ипотеки вторички\n"
+                    "• family — семейная ипотека\n"
+                    "• it — IT-ипотека\n"
+                    "• studio, one_room, two_room — средние цены по комнатам"
+                )
+                return
+            try:
+                old = {}
+                if mu.LOCAL_PATH.exists():
+                    old = json.loads(mu.LOCAL_PATH.read_text(encoding="utf-8"))
+
+                for chunk in data_text.replace("\n", ",").split(","):
+                    if "=" not in chunk:
+                        continue
+                    k, v = chunk.split("=", 1)
+                    k, v = k.strip(), v.strip()
+                    if not k:
+                        continue
+                    if k == "new_build":
+                        old.setdefault("price_per_sqm", {})["new_build_median"] = int(v)
+                    elif k == "secondary":
+                        old.setdefault("price_per_sqm", {})["secondary_median"] = int(v)
+                    elif k == "primary":
+                        old.setdefault("mortgage", {})["primary"] = v
+                    elif k == "secondary_mort":
+                        old.setdefault("mortgage", {})["secondary"] = v
+                    elif k == "family":
+                        old.setdefault("mortgage", {})["family"] = v
+                    elif k == "it":
+                        old.setdefault("mortgage", {})["it"] = v
+                    elif k == "one_room":
+                        old.setdefault("average_price", {})["one_room"] = int(v)
+                    elif k == "two_room":
+                        old.setdefault("average_price", {})["two_room"] = int(v)
+                    elif k == "studio":
+                        old.setdefault("average_price", {})["studio"] = int(v)
+
+                old["updated"] = datetime.now().strftime("%Y-%m-%d")
+
+                ok, msg = mu.update_market(old)
+                if ok:
+                    await update.message.reply_text(f"✅ {msg}")
+                else:
+                    await update.message.reply_text(f"❌ {msg}")
+            except Exception as e:
+                await update.message.reply_text(f"❌ Ошибка: {str(e)[:300]}")
+            return
+
+    # 4. Служебные вопросы
     low_norm = low.strip()
     if low_norm in cfg.BOT_QUESTIONS:
         await update.message.reply_text(cfg.BOT_ANSWER)
@@ -579,7 +641,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_help(update, context)
         return
 
-    # 4. Горячие слова
+    # 5. Горячие слова
     low_clean = low.strip(" !?.,;:")
 
     if low_clean in cfg.PING_WORDS:
@@ -601,7 +663,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_help(update, context)
         return
 
-    # 5. Короткие проверки
+    # 6. Короткие проверки
     if len(text) < 5:
         await update.message.reply_text(
             "Хозяин, тема слишком короткая. Напишите подробнее.\n\n" + cfg.COMMANDS_HINT
@@ -612,7 +674,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(cfg.BOT_ANSWER)
         return
 
-    # 6. Тема поста
+    # 7. Тема поста
     await generate_post(update, text)
 
 
@@ -657,6 +719,27 @@ async def check_prices_monthly(context: ContextTypes.DEFAULT_TYPE):
         print(f"[bot] не смог отправить напоминание: {e}")
 
 
+async def check_github_token_daily(context: ContextTypes.DEFAULT_TYPE):
+    """Раз в день проверяет срок действия GitHub-токена."""
+    days = mu.days_until_expire()
+    if days is None:
+        return
+    if days <= 10:
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text=(
+                    f"⚠️ Хозяин, GitHub-токен истекает через {days} дней.\n\n"
+                    f"Пора создать новый: github.com/settings/tokens\n"
+                    f"И обновить в:\n"
+                    f"• .env (локально)\n"
+                    f"• Render → kazan-bot-realty → Environment"
+                ),
+            )
+        except Exception as e:
+            print(f"[bot] не смог напомнить про токен: {e}")
+
+
 # ============ ОШИБКИ ============
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE):
@@ -682,6 +765,10 @@ def main():
 
     st = db.stats()
     print(f"[db] Постов: {st['total']}, черновиков {st['draft']}, опубликовано {st['published']}, отклонено {st['rejected']}")
+
+    days = mu.days_until_expire()
+    if days is not None:
+        print(f"[github] Токен истекает через {days} дней")
 
     app = Application.builder().token(TOKEN).build()
 
@@ -712,6 +799,7 @@ def main():
 
     app.add_error_handler(on_error)
 
+    # Планировщики
     try:
         app.job_queue.run_monthly(
             check_prices_monthly,
@@ -721,7 +809,17 @@ def main():
         )
         print("[job] Напоминание про цены: 2-е число, 9:00")
     except Exception as e:
-        print(f"[job] Не смог запланировать напоминание: {e}")
+        print(f"[job] Не смог запланировать напоминание про цены: {e}")
+
+    try:
+        app.job_queue.run_daily(
+            check_github_token_daily,
+            time=time(hour=10, minute=0),
+            name="daily_github_token_check",
+        )
+        print("[job] Проверка GitHub-токена: каждый день в 10:00")
+    except Exception as e:
+        print(f"[job] Не смог запланировать проверку токена: {e}")
 
     print("Бот запущен. Открой Telegram и напиши /start своему боту.")
     print("Чтобы остановить — нажми Ctrl+C в терминале.")
