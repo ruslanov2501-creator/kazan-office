@@ -53,14 +53,20 @@ def _push(filename: str, text: str, action: str):
     return r.json()
 
 
+def _safe_name(filename: str):
+    safe = filename.strip()
+    if "/" in safe or "\\" in safe or ".." in safe:
+        return None
+    if not safe.endswith(".txt"):
+        safe += ".txt"
+    return safe
+
+
 def append_to_knowledge(filename: str, text: str):
     """Дописывает текст в конец файла базы знаний."""
-    safe_name = filename.strip()
-    if "/" in safe_name or "\\" in safe_name or ".." in safe_name:
+    safe_name = _safe_name(filename)
+    if not safe_name:
         return False, "Имя файла не может содержать слэши и точки-подряд"
-
-    if not safe_name.endswith(".txt"):
-        safe_name += ".txt"
 
     path = KNOWLEDGE_DIR / safe_name
 
@@ -81,12 +87,9 @@ def append_to_knowledge(filename: str, text: str):
 
 def replace_file(filename: str, text: str):
     """Полностью заменяет файл базы знаний."""
-    safe_name = filename.strip()
-    if "/" in safe_name or "\\" in safe_name or ".." in safe_name:
+    safe_name = _safe_name(filename)
+    if not safe_name:
         return False, "Имя файла не может содержать слэши и точки-подряд"
-
-    if not safe_name.endswith(".txt"):
-        safe_name += ".txt"
 
     path = KNOWLEDGE_DIR / safe_name
 
@@ -101,3 +104,100 @@ def replace_file(filename: str, text: str):
         return False, f"Локально ок, но в GitHub не отправил: {e}"
 
     return True, f"Файл «{safe_name}» заменён. Render пересоберёт сайт за 1-2 минуты."
+
+
+def show_file(filename: str):
+    """Возвращает содержимое файла базы знаний или None."""
+    safe_name = _safe_name(filename)
+    if not safe_name:
+        return None, "Имя файла не может содержать слэши и точки-подряд"
+
+    path = KNOWLEDGE_DIR / safe_name
+    if not path.exists():
+        return None, f"Файл «{safe_name}» не найден"
+
+    try:
+        text = path.read_text(encoding="utf-8")
+    except Exception as e:
+        return None, f"Не смог прочитать: {e}"
+
+    return text, f"Файл «{safe_name}»"
+
+
+def delete_from_knowledge(filename: str, fragment: str):
+    """Удаляет первое вхождение фрагмента из файла."""
+    safe_name = _safe_name(filename)
+    if not safe_name:
+        return False, "Имя файла не может содержать слэши и точки-подряд"
+
+    path = KNOWLEDGE_DIR / safe_name
+    if not path.exists():
+        return False, f"Файл «{safe_name}» не найден"
+
+    try:
+        old = path.read_text(encoding="utf-8")
+    except Exception as e:
+        return False, f"Не смог прочитать: {e}"
+
+    fragment = fragment.strip()
+    if not fragment:
+        return False, "Пустой фрагмент для удаления"
+
+    if fragment not in old:
+        return False, f"Фрагмент «{fragment[:100]}» не найден в {safe_name}"
+
+    new = old.replace(fragment, "", 1)
+    # Чистим лишние пустые строки
+    while "\n\n\n" in new:
+        new = new.replace("\n\n\n", "\n\n")
+    new = new.strip() + "\n"
+
+    try:
+        path.write_text(new, encoding="utf-8")
+    except Exception as e:
+        return False, f"Локально не сохранил: {e}"
+
+    try:
+        _push(safe_name, new, "Удаление из")
+    except Exception as e:
+        return False, f"Локально ок, но в GitHub не отправил: {e}"
+
+    return True, f"Из «{safe_name}» удалён фрагмент. Новый размер: {len(new)} знаков. Render пересоберёт сайт."
+
+
+def replace_in_knowledge(filename: str, old_fragment: str, new_fragment: str):
+    """Заменяет первое вхождение фрагмента в файле."""
+    safe_name = _safe_name(filename)
+    if not safe_name:
+        return False, "Имя файла не может содержать слэши и точки-подряд"
+
+    path = KNOWLEDGE_DIR / safe_name
+    if not path.exists():
+        return False, f"Файл «{safe_name}» не найден"
+
+    try:
+        old = path.read_text(encoding="utf-8")
+    except Exception as e:
+        return False, f"Не смог прочитать: {e}"
+
+    old_fragment = old_fragment.strip()
+    new_fragment = new_fragment.strip()
+    if not old_fragment:
+        return False, "Пустой фрагмент для замены"
+
+    if old_fragment not in old:
+        return False, f"Фрагмент «{old_fragment[:80]}» не найден в {safe_name}"
+
+    new = old.replace(old_fragment, new_fragment, 1)
+
+    try:
+        path.write_text(new, encoding="utf-8")
+    except Exception as e:
+        return False, f"Локально не сохранил: {e}"
+
+    try:
+        _push(safe_name, new, "Замена в")
+    except Exception as e:
+        return False, f"Локально ок, но в GitHub не отправил: {e}"
+
+    return True, f"В «{safe_name}» заменён фрагмент. Render пересоберёт сайт."

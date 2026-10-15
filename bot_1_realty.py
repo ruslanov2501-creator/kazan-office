@@ -728,6 +728,56 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ok, msg = ku.append_to_knowledge(filename, content)
             await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
             return
+    # 4.5. Показать файл: «покажи metro.txt»
+    for prefix in cfg.KNOWLEDGE_SHOW_PREFIXES:
+        if low.startswith(prefix):
+            fname = text[len(prefix):].strip()
+            if not fname:
+                await update.message.reply_text(
+                    "Хозяин, укажите имя файла: покажи metro.txt"
+                )
+                return
+            content, msg = ku.show_file(fname)
+            if content is None:
+                await update.message.reply_text(f"❌ {msg}")
+                return
+            if len(content) > 3800:
+                preview = content[:3800] + "\n\n[...обрезано, файл длинный...]"
+            else:
+                preview = content
+            await update.message.reply_text(f"📄 {msg}:\n\n{preview}")
+            return
+
+    # 4.6. Удалить из файла
+    for prefix in cfg.KNOWLEDGE_DELETE_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if ":" not in payload:
+                await update.message.reply_text(
+                    "Хозяин, формат:\nудали из metro.txt: фрагмент"
+                )
+                return
+            fname, fragment = payload.split(":", 1)
+            ok, msg = ku.delete_from_knowledge(fname.strip(), fragment.strip())
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
+
+    # 4.7. Заменить в файле
+    for prefix in cfg.KNOWLEDGE_REPLACE_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if ":" not in payload or "->" not in payload:
+                await update.message.reply_text(
+                    "Хозяин, формат:\nзамени в metro.txt: старое -> новое"
+                )
+                return
+            fname, rest = payload.split(":", 1)
+            old_frag, new_frag = rest.split("->", 1)
+            ok, msg = ku.replace_in_knowledge(
+                fname.strip(), old_frag.strip(), new_frag.strip()
+            )
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
 
     # 6. Служебные вопросы
     low_norm = low.strip()
