@@ -249,12 +249,14 @@
   @media (max-width: 760px) {
     .call-btn { font-size: 15px; padding: 12px 20px; width: 100%; }
   }
-    .msg.bot.greeting {
+  .msg.bot.greeting {
     text-align: justify;
     max-width: 100%;
     width: 100%;
     line-height: 1.7;
-  }
+    padding: 10px 14px;
+    margin: 0;
+  }  }
 </style>
 </head>
 <body>
@@ -266,9 +268,7 @@
 </div>
 <div class="chat">
   <div class="messages" id="messages">
-    <div class="msg bot greeting">
-      Здравствуйте! Я секретарь Агентства недвижимости «НОВОСЕЛЬЕ». Спросите что угодно о недвижимости Казани — районах, ценах, метро.
-    </div>
+    <div class="msg bot greeting">Здравствуйте! Я секретарь Агентства недвижимости «НОВОСЕЛЬЕ». Спросите что угодно о недвижимости Казани — районах, ценах, метро.</div>
   </div>
   <div class="input-row">
     <input type="text" id="q" placeholder="Например: о ценах на наши услуги" autocomplete="off">
@@ -395,9 +395,9 @@ async function loadMarket() {
       '<div class="market-item"><span class="market-label">Ипотека, вторичка</span><span class="market-value">' + d.mortgage.secondary + '</span></div>' +
       '<div class="market-item"><span class="market-label">Семейная ипотека</span><span class="market-value">' + d.mortgage.family + '</span></div>' +
       '<div class="market-item"><span class="market-label">Первый взнос</span><span class="market-value">от ' + d.down_payment.min_percent + '</span></div>' +
-      '<div class="market-item"><span class="market-label">Новостройки, за кв.м</span><span class="market-value">' + d.price_per_sqm.new_build_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
-      '<div class="market-item"><span class="market-label">Вторичка, за кв.м</span><span class="market-value">' + d.price_per_sqm.secondary_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
-      '<div class="market-item"><span class="market-label">Средняя 1-комн.</span><span class="market-value">' + d.average_price.one_room.toLocaleString("ru-RU") + ' ₽</span></div>' +
+'<div class="market-item"><span class="market-label">Новостройки, за кв.м</span><span class="market-value">от ' + d.price_per_sqm.new_build_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
+'<div class="market-item"><span class="market-label">Вторичка, за кв.м</span><span class="market-value">от ' + d.price_per_sqm.secondary_median.toLocaleString("ru-RU") + ' ₽</span></div>' +
+'<div class="market-item"><span class="market-label">Средняя 1-комн.</span><span class="market-value">' + d.average_price.one_room.toLocaleString("ru-RU") + ' ₽</span></div>' +
       '<div class="market-updated">Обновлено: ' + d.updated + '</div>';
   } catch (e) {
     document.getElementById("market-content").textContent = "Не удалось загрузить данные.";
