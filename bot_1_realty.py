@@ -29,7 +29,8 @@ import db  # noqa: E402
 import bot_config as cfg  # noqa: E402
 import bot_utils as u  # noqa: E402
 import market_updater as mu  # noqa: E402
-import knowledge_updater as ku
+import knowledge_updater as ku  # noqa: E402
+
 load_dotenv()
 
 BASE = Path(__file__).resolve().parent
@@ -258,16 +259,19 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "• Просто напишите тему — сгенерирую пост с кнопками\n"
         "• /post <тема> — то же самое\n\n"
         "🔘 Кнопки под постом:\n"
-        "• ✅ Опубликовать — именно этот пост уйдёт в канал\n"
-        "• ✏️ Править — подскажу формат правки\n"
+        "• ✅ Опубликовать — пост уйдёт в канал\n"
+        "• ✏️ Править — подскажу формат\n"
         "• ❌ Отклонить — пост помечается отклонённым\n\n"
-        "✏️ Правка поста через текст:\n"
+        "✏️ Правка поста:\n"
         "• переделай: <что менять> — исправить последний пост\n\n"
         "💰 Обновление цен:\n"
         "• обнови цены: <список> — обновить справочник\n\n"
         "📊 Обновление Рыночного пульса на сайте:\n"
         "• обнови рынок: new_build=220000, secondary=150000, "
-        "primary=15,7%, secondary_mort=16%, one_room=7800000\n\n"
+        "primary=15,7%, one_room=7800000\n\n"
+        "📚 База знаний сайта:\n"
+        "• базы — список файлов и кнопки выбора\n"
+        "• добавь в базу <файл>: <текст> — добавить в конец\n\n"
         "📋 Очередь:\n"
         "• очередь — последние 10 постов и статусы\n\n"
         "📢 Публикация в канал:\n"
@@ -288,40 +292,7 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(text)
 
 
-# ============ ОБРАБОТЧИК КНОПОК ============
-async def handle_kb_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Обработка кнопок базы знаний."""
-    query = update.callback_query
-    if query is None:
-        return
-
-    if query.from_user is None or query.from_user.id != ADMIN_ID:
-        await query.answer("Только для хозяина.", show_alert=True)
-        return
-
-    await query.answer()
-
-    data = query.data or ""
-    if not data.startswith("kb:"):
-        return
-
-    target = data[3:]
-
-    if target == "cancel":
-        context.user_data.pop("kb_target", None)
-        await query.edit_message_reply_markup(reply_markup=None)
-        await query.message.reply_text("❌ Отменено.")
-        return
-
-    # Сохраняем выбранный файл и просим текст
-    context.user_data["kb_target"] = target
-    await query.edit_message_reply_markup(reply_markup=None)
-    await query.message.reply_text(
-        f"✏️ Файл: {target}\n\n"
-        f"Напишите текст — я добавлю его в конец файла.\n"
-        f"Чтобы отменить — напишите «отмена»."
-    )
-
+# ============ ОБРАБОТЧИК КНОПОК ПОСТА ============
 
 async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -335,6 +306,10 @@ async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
 
     data = query.data or ""
+    if data.startswith("kb:"):
+        # это кнопка базы знаний — обрабатывает handle_kb_button
+        return
+
     parts = data.split(":")
     if len(parts) != 3 or parts[0] != "post":
         await query.message.reply_text("Неизвестное действие.")
@@ -382,6 +357,41 @@ async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"❌ Пост #{post_id} отклонён, хозяин.\n"
             f"Напишите новую тему или «переделай: ...»."
         )
+
+
+# ============ ОБРАБОТЧИК КНОПОК БАЗЫ ЗНАНИЙ ============
+
+async def handle_kb_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Обработка кнопок базы знаний."""
+    query = update.callback_query
+    if query is None:
+        return
+
+    if query.from_user is None or query.from_user.id != ADMIN_ID:
+        await query.answer("Только для хозяина.", show_alert=True)
+        return
+
+    await query.answer()
+
+    data = query.data or ""
+    if not data.startswith("kb:"):
+        return
+
+    target = data[3:]
+
+    if target == "cancel":
+        context.user_data.pop("kb_target", None)
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text("❌ Отменено.")
+        return
+
+    context.user_data["kb_target"] = target
+    await query.edit_message_reply_markup(reply_markup=None)
+    await query.message.reply_text(
+        f"✏️ Файл: {target}\n\n"
+        f"Напишите текст — я добавлю его в конец файла.\n"
+        f"Чтобы отменить — напишите «отмена»."
+    )
 
 
 # ============ ОБРАБОТЧИК ГРУППЫ ============
@@ -479,9 +489,9 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Группа: {GROUP_ID or 'не указана'}\n\n"
             f"Как пользоваться:\n"
             f"• Напишите тему — сгенерирую пост с кнопками\n"
-            f"• Жмите ✅ — именно этот пост уйдёт в канал\n"
-            f"• Жмите ✏️ — подскажу, как править\n"
-            f"• Жмите ❌ — пост отклонён\n\n"
+            f"• Жмите ✅ — пост уйдёт в канал\n"
+            f"• Напишите «базы» — выберу файл базы знаний\n"
+            f"• Напишите «обнови рынок: ...» — обновлю цены на сайте\n\n"
             f"{cfg.COMMANDS_HINT}"
         )
     else:
@@ -556,7 +566,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     low = text.lower().strip()
-    # Если выбрали файл через кнопку — ждём текст для базы знаний
+
+    # 0. Ждём текст для выбранного файла базы знаний (после нажатия кнопки)
     kb_target = context.user_data.get("kb_target")
     if kb_target:
         if low.strip(" !?.,;:") in {"отмена", "cancel", "стоп"}:
@@ -568,7 +579,25 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
         return
 
-    # 1. Правка поста: «переделай: ...»
+    # 1. Показ списка баз с кнопками
+    if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
+        lines = ["📚 База знаний сайта:\n"]
+        for fname, desc in cfg.KNOWLEDGE_FILES.items():
+            lines.append(f"• {fname} — {desc}")
+
+        keyboard = [
+            [InlineKeyboardButton(fname, callback_data=f"kb:{fname}")]
+            for fname in cfg.KNOWLEDGE_FILES
+        ]
+        keyboard.append([InlineKeyboardButton("❌ Отмена", callback_data="kb:cancel")])
+
+        await update.message.reply_text(
+            "\n".join(lines) + "\n\n👇 Выбери файл, куда добавить:",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+        )
+        return
+
+    # 2. Правка поста: «переделай: ...»
     for prefix in cfg.REFINE_PREFIXES:
         if low.startswith(prefix):
             instruction = text[len(prefix):].strip()
@@ -581,7 +610,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await refine_last_post(update, instruction)
             return
 
-    # 2. Обновление цен: «обнови цены: ...»
+    # 3. Обновление цен: «обнови цены: ...»
     for prefix in cfg.PRICE_UPDATE_PREFIXES:
         if low.startswith(prefix):
             new_prices = text[len(prefix):].strip()
@@ -611,7 +640,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text(f"❌ Ошибка обновления: {str(e)[:500]}")
             return
 
-    # 3. Обновление market.json (Рыночный пульс на сайте)
+    # 4. Обновление market.json (Рыночный пульс на сайте)
     for prefix in cfg.MARKET_UPDATE_PREFIXES:
         if low.startswith(prefix):
             data_text = text[len(prefix):].strip()
@@ -672,36 +701,23 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 await update.message.reply_text(f"❌ Ошибка: {str(e)[:300]}")
             return
-    # 3.5. Добавление в базу знаний сайта
+
+    # 5. Добавление в базу знаний (без кнопок, текстом)
     for prefix in cfg.KNOWLEDGE_ADD_PREFIXES:
         if low.startswith(prefix):
             payload = text[len(prefix):].strip()
             if not payload:
                 await update.message.reply_text(
-    # 3.6. Показать список баз с кнопками
-    if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
-        lines = ["📚 База знаний сайта:\n"]
-        for fname, desc in cfg.KNOWLEDGE_FILES.items():
-            lines.append(f"• {fname} — {desc}")
-
-        keyboard = [
-            [InlineKeyboardButton(fname, callback_data=f"kb:{fname}")]
-            for fname in cfg.KNOWLEDGE_FILES
-        ]
-        keyboard.append([InlineKeyboardButton("❌ Отмена", callback_data="kb:cancel")])
-
-        await update.message.reply_text(
-            "\n".join(lines) + "\n\n👇 Выбери файл, куда добавить:",
-            reply_markup=InlineKeyboardMarkup(keyboard),
-        )
-        return
-            # Ожидаем "имя_файла: текст"
+                    "Хозяин, формат такой:\n"
+                    "добавь в базу districts.txt: Ново-Савиновский — самый густонаселённый\n\n"
+                    "Или напишите «базы» — там кнопки выбора файла."
+                )
+                return
             if ":" in payload:
                 filename, content = payload.split(":", 1)
                 filename = filename.strip()
                 content = content.strip()
             else:
-                # Имя файла не указано — кладём в faq.txt
                 filename = "faq.txt"
                 content = payload
 
@@ -713,17 +729,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
             return
 
-    # 3.6. Показать список баз
-    if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
-        lines = ["📚 База знаний сайта:\n"]
-        for fname, desc in cfg.KNOWLEDGE_FILES.items():
-            lines.append(f"• {fname} — {desc}")
-        lines.append("\nЧтобы добавить:")
-        lines.append("добавь в базу districts.txt: <текст>")
-        await update.message.reply_text("\n".join(lines))
-        return
-
-    # 4. Служебные вопросы
+    # 6. Служебные вопросы
     low_norm = low.strip()
     if low_norm in cfg.BOT_QUESTIONS:
         await update.message.reply_text(cfg.BOT_ANSWER)
@@ -735,7 +741,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_help(update, context)
         return
 
-    # 5. Горячие слова
+    # 7. Горячие слова
     low_clean = low.strip(" !?.,;:")
 
     if low_clean in cfg.PING_WORDS:
@@ -757,7 +763,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_help(update, context)
         return
 
-    # 6. Короткие проверки
+    # 8. Короткие проверки
     if len(text) < 5:
         await update.message.reply_text(
             "Хозяин, тема слишком короткая. Напишите подробнее.\n\n" + cfg.COMMANDS_HINT
@@ -768,11 +774,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(cfg.BOT_ANSWER)
         return
 
-    # 7. Тема поста
+    # 9. Тема поста
     await generate_post(update, text)
 
 
-# ============ ПЛАНИРОВЩИК ============
+# ============ ПЛАНИРОВЩИКИ ============
 
 async def check_prices_monthly(context: ContextTypes.DEFAULT_TYPE):
     """Напоминание 2-го числа каждого месяца про справочник цен."""
@@ -873,7 +879,10 @@ def main():
     app.add_handler(CommandHandler("post", cmd_post))
     app.add_handler(CommandHandler("publish", cmd_publish))
     app.add_handler(CommandHandler("prices", cmd_prices))
+
+    # Кнопки базы знаний — регистрируем ПЕРВЫМИ, чтобы не перехватились другими
     app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
+    # Кнопки постов
     app.add_handler(CallbackQueryHandler(handle_button))
 
     app.add_handler(
