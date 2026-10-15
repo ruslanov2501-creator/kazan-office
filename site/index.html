@@ -224,12 +224,40 @@
     color: #c5ef4a;
     text-decoration: none;
   }
+    .call-block {
+    width: min(100%, 960px);
+    margin: 8px 0 20px;
+    text-align: center;
+  }
+  .call-btn {
+    display: inline-block;
+    padding: 14px 28px;
+    background: #c5ef4a;
+    color: #0e1113;
+    font-weight: 800;
+    font-size: 17px;
+    text-decoration: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(197,239,74,0.25);
+    transition: all 0.15s;
+  }
+  .call-btn:hover {
+    background: #d4ff5c;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(197,239,74,0.4);
+  }
+  @media (max-width: 760px) {
+    .call-btn { font-size: 15px; padding: 12px 20px; width: 100%; }
+  }
 </style>
 </head>
 <body>
 
 <h1>🏡 Казань · Недвижимость · Переезд</h1>
 <p class="subtitle">Агентство Недвижимости «Новоселье» — работаем в Казани с 2007 г.</p>
+<div class="call-block">
+  <a href="tel:+79600482718" class="call-btn">📞 Позвонить: +7 960 048-27-18</a>
+</div>
 <div class="chat">
   <div class="messages" id="messages">
     <div class="msg bot">
