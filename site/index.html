@@ -106,9 +106,25 @@
     margin-top: 32px;
     align-items: start;
   }
-  @media (max-width: 760px) {
-    .two-cols { grid-template-columns: 1fr; }
+   @media (max-width: 760px) {
+    body { padding: 20px 12px; }
+    h1 { font-size: 20px; }
+    .subtitle { font-size: 13px; margin-bottom: 20px; }
+    .chat { width: 100%; }
+    .messages { padding: 14px; max-height: 55vh; gap: 10px; }
+    .msg { font-size: 14px; padding: 8px 12px; max-width: 92%; }
+    .input-row { flex-direction: column; }
+    input[type="text"], input[type="tel"] {
+      padding: 12px 14px; font-size: 15px;
+    }
+    .input-row button { width: 100%; padding: 14px; }
+    .two-cols { grid-template-columns: 1fr; gap: 14px; margin-top: 24px; }
     .form-row { flex-direction: column; }
+    .lead-form, .market-panel { padding: 18px; }
+    .lead-form h2, .market-panel h2 { font-size: 17px; }
+    .lead-form p { font-size: 13px; }
+    .market-item { font-size: 13px; padding: 6px 0; }
+    .contacts { font-size: 12px; margin-top: 24px; }
   }
 
   .lead-form {
