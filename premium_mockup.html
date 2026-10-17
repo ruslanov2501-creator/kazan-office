@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Казань · Недвижимость · Новоселье</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  #chat, #zayavka, #rynok, #o-nas, #uslugi, #kontakty {
+    scroll-margin-top: 70px;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #e8e6e0;
+    background: #0a0c0d;
+    min-height: 100vh;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: url('site/kazan.jpg') center/cover no-repeat;
+    filter: blur(3px) brightness(0.7) saturate(1.1);
+    transform: scale(1.05);
+    z-index: -2;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10,12,13,0.55) 0%, rgba(10,12,13,0.75) 100%);
+    z-index: -1;
+  }
+
+  .top-menu {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    gap: 36px;
+    padding: 22px 20px;
+    background: rgba(10,12,13,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(197, 168, 90, 0.15);
+    flex-wrap: wrap;
+  }
+  .top-menu a {
+    color: #c5c2b8;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .top-menu a:hover { color: #c5a85a; }
+  .top-menu a:hover::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #c5a85a;
+  }
+
+  .hero {
+    text-align: center;
+    padding: 100px 20px 70px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .hero .eyebrow {
+    color: #c5a85a;
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    font-weight: 600;
+  }
+  .hero .eyebrow .glow {
+    font-size: 32px;
+    font-weight: 800;
+    color: #c5a85a;
+    letter-spacing: 0;
+    text-shadow:
+      0 0 4px rgba(197, 168, 90, 0.7),
+      0 0 10px rgba(197, 168, 90, 0.35);
+    margin-right: 6px;
+    display: inline-block;
+    transform: translateY(2px);
+  }
+  .hero h1 {
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #f0ede5;
+    letter-spacing: -1.5px;
+    margin-bottom: 24px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: #c5a85a;
+    font-weight: 700;
+  }
+  .hero .lead {
+    font-size: 17px;
+    color: #c5c2b8;
+    max-width: 620px;
+    margin: 0 auto 40px;
+    font-weight: 300;
+    line-height: 1.8;
+  }
+  .hero .divider {
+    width: 60px;
+    height: 1px;
+    background: #c5a85a;
+    margin: 40px auto 0;
+  }
+
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .panel {
+    background: rgba(20, 23, 25, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(197, 168, 90, 0.12);
+    border-radius: 4px;
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #d4d0c8;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+  .section-title em {
+    font-style: normal;
+    color: #c5a85a;
+    font-weight: 700;
+  }
+  .section-sub {
+    color: #c5c2b8;
+    font-size: 14px;    
+    text-align: center;
+    margin-bottom: 28px;
+    font-weight: 300;
+  }
+
+  .chat-panel .messages {
+    background: rgba(10, 12, 13, 0.55);
+    border-radius: 4px;
+    padding: 24px;
+    min-height: 200px;
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg {
+    padding: 12px 18px;
+    max-width: 80%;
+    font-size: 15px;
+    line-height: 1.6;
+    font-weight: 300;
+    border-radius: 4px;
+  }
+  .msg.bot {
+    background: rgba(197, 168, 90, 0.08);
+    color: #e8e6e0;
+    border-left: 2px solid #c5a85a;
+  }
+  .msg.user {
+    background: rgba(240, 237, 229, 0.05);
+    color: #e8e6e0;
+    align-self: flex-end;
+    border-right: 2px solid #9a9790;
+  }
+
+  .chat-input {
+    display: flex;
+    gap: 12px;
+  }
+  .chat-input input {
+    flex: 1;
+    padding: 14px 18px;
+    background: rgba(10, 12, 13, 0.6);
+    border: 1px solid rgba(197, 168, 90, 0.2);
+    color: #f0ede5;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.3s;
+    border-radius: 4px;
+  }
+  .chat-input input:focus { border-color: #c5a85a; }
+
+  .btn-gold {
+    padding: 14px 32px;
+    background: #c5a85a;
+    color: #0a0c0d;
+    border: 0;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-radius: 4px;
+  }
+  .btn-gold:hover {
+    background: #d4b96a;
+    transform: translateY(-1px);
+  }
+
+  .two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 760px) {
+    .two-cols { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 38px; letter-spacing: -0.5px; }
+    .top-menu { gap: 16px; padding: 14px 12px; }
+    .top-menu a { font-size: 11px; letter-spacing: 1px; }
+    .panel { padding: 24px; }
+    .section-title { font-size: 26px; }
+  }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-row input, textarea {
+    flex: 1;
+    padding: 14px 16px;
+    background: rgba(10, 12, 13, 0.6);
+    border: 1px solid rgba(197, 168, 90, 0.2);
+    color: #f0ede5;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    width: 100%;
+    border-radius: 4px;
+  }
+  .form-row input:focus, textarea:focus { border-color: #c5a85a; }
+  textarea { margin-bottom: 14px; resize: vertical; font-family: inherit; }
+
+  .market-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(197, 168, 90, 0.1);
+    font-size: 14px;
+  }
+  .market-item:last-child { border-bottom: none; }
+  .market-label { color: #c5c2b8; font-weight: 300; }
+  .market-value {
+    color: #f0ede5;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .market-value em {
+    color: #c5a85a;
+    font-style: normal;
+    font-size: 13px;
+    font-weight: 500;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .section {
+    padding: 80px 24px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  .about-text {
+    font-size: 16px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.9;
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .about-text p { margin-bottom: 20px; }
+  .about-text strong { color: #f0ede5; font-weight: 600; }
+
+  .services {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 760px) { .services { grid-template-columns: 1fr; } }
+  .service {
+    padding: 28px 24px;
+    background: rgba(20, 23, 25, 0.6);
+    border: 1px solid rgba(197, 168, 90, 0.12);
+    border-top: 2px solid #c5a85a;
+    border-radius: 0 0 4px 4px;
+        text-align: center;
+  }
+  .service h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #eeebe3;
+    margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+  .service p {
+    font-size: 14px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* СТОИМОСТЬ УСЛУГ — карточки */
+  .prices-block {
+    margin-top: 40px;
+    padding: 48px 40px;
+    background: rgba(20, 23, 25, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(197, 168, 90, 0.15);
+    border-top: 2px solid #c5a85a;
+    border-radius: 4px;
+  }
+  .prices-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #f0ede5;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+    text-align: center;
+  }
+  .prices-sub {
+    color: #c5c2b8;
+    font-size: 14px;
+    margin-bottom: 32px;
+    text-align: center;
+    font-weight: 300;
+  }
+  .prices-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+    .prices-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .prices-grid { grid-template-columns: 1fr; }
+  }
+
+  .price-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 22px;
+    background: rgba(10, 12, 13, 0.5);
+    border: 1px solid rgba(197, 168, 90, 0.15);
+    border-radius: 4px;
+    transition: all 0.3s;
+    min-height: 180px;
+  }
+  .price-card:hover {
+    border-color: rgba(197, 168, 90, 0.5);
+    transform: translateY(-2px);
+  }
+  .price-card.featured {
+    background: rgba(197, 168, 90, 0.06);
+    border: 1px solid rgba(197, 168, 90, 0.4);
+    border-top: 2px solid #c5a85a;
+  }
+  .price-card {
+    text-align: center;
+    align-items: center;
+  }
+  .price-card-head h4 {
+    text-align: center;
+  }
+  .price-card-head p {
+    text-align: center;
+  }
+  .price-card-value {
+    text-align: center;
+  }
+
+  .price-card-head h4 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #eeebe3;
+    margin-bottom: 8px;
+    letter-spacing: -0.2px;
+  }
+  .price-card-head p {
+    font-size: 13px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .price-card-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #c5a85a;
+    letter-spacing: -0.3px;
+    margin-top: auto;
+    line-height: 1.2;
+  }
+  .price-card-value.free {
+    color: #7ddc7d;
+  }
+  .price-card-value small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9a9790;
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+
+  /* КОНТАКТЫ */
+  .contacts-block {
+    text-align: center;
+  }
+  .contact-item {
+    display: inline-block;
+    margin: 16px 32px;
+    color: #c5c2b8;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 400;
+    transition: color 0.3s;
+  }
+  .contact-item:hover { color: #c5a85a; }
+  .contact-item .label {
+    display: block;
+    color: #5a5852;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  footer {
+    padding: 40px 24px;
+    text-align: center;
+    color: #5a5852;
+    font-size: 12px;
+    letter-spacing: 1px;
+    border-top: 1px solid rgba(197, 168, 90, 0.1);
+    margin-top: 60px;
+  }
+
+  .eyebrow-line {
+    color: #c5a85a;
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<nav class="top-menu">
+  
+  <a href="#zayavka">Заявка</a>
+  <a href="#rynok">Рынок</a>
+  <a href="#o-nas">О нас</a>
+  <a href="#uslugi">Услуги</a>
+  <a href="#kontakty">Контакты</a>
+  <a href="#chat">Чат с ИИ</a>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow"><span class="glow">19</span> лет помогаем семьям в Казани</div>
+  <h1>Ваш дом <em>в Казани</em><br>начинается здесь</h1>
+  <p class="lead">
+    Помогаем переехать в Казань и найти недвижимость, которая станет домом.
+    Новостройки, вторичка, частные дома, аренда — под ваш бюджет и задачи.
+  </p>
+  <div class="divider"></div>
+</section>
+
+<div class="container">
+
+
+  <div class="two-cols">
+    <section id="zayavka" class="panel">
+      <h2 class="section-title">Оставить <em>заявку</em></h2>
+      <p class="section-sub">Свяжемся в течение 30 минут</p>
+      <div class="form-row">
+        <input placeholder="Ваше имя">
+        <input placeholder="Телефон">
+      </div>
+      <textarea rows="3" placeholder="Что вас интересует?"></textarea>
+      <button class="btn-gold" style="width:100%">Отправить</button>
+    </section>
+
+    <section id="rynok" class="panel">
+      <h2 class="section-title">Рыночный <em>пульс</em></h2>
+      <p class="section-sub">Актуально на октябрь 2026</p>
+
+      <div class="market-item">
+        <span class="market-label">Ипотека, новостройки</span>
+        <span class="market-value"><em>от</em>15,7%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Ипотека, вторичка</span>
+        <span class="market-value"><em>от</em>16,0%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Новостройки, за кв.м</span>
+        <span class="market-value"><em>от</em>220 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Вторичка, за кв.м</span>
+        <span class="market-value"><em>от</em>150 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Средняя 1-комн.</span>
+        <span class="market-value"><em>от</em>7 800 000 ₽</span>
+      </div>
+    </section>
+  </div>
+
+</div>
+
+<section id="o-nas" class="section">
+  <div class="eyebrow-line">О нас</div>
+  <h2 class="section-title">Дмитрий и Неля</h2>
+
+  <p class="section-sub" style="text-align: left;">Агентство недвижимости «Новоселье»</p>
+  <div class="about-text">
+    <p>
+      С <strong>2007 года</strong> помогаем людям переезжать в Казань
+      и находить здесь свой дом. За это время — сотни семей,
+      которые стали нашими постоянными клиентами и друзьями.
+    </p>
+    <p>
+      Мы знаем Казань <strong>изнутри</strong>: каждый район, каждую новостройку,
+      каждую школу и парк. Помогаем не просто купить квартиру,
+      а найти место, где вам будет хорошо жить.
+    </p>
+    <p>
+      Работаем с новостройками, вторичным жильём, частными домами,
+      арендой. Помогаем с ипотекой, материнским капиталом,
+      сертификатами.
+    </p>
+  </div>
+</section>
+
+<section id="uslugi" class="section">
+  <div class="eyebrow-line">Услуги</div>
+  <h2 class="section-title">Что мы <em>делаем</em></h2>
+
+  <div class="services">
+    <div class="service">
+      <h3>Переезд в Казань</h3>
+      <p>Подбор района, онлайн-показы, сопровождение сделки для тех, кто переезжает из другого города.</p>
+    </div>
+    <div class="service">
+      <h3>Покупка и продажа</h3>
+      <p>Помогаем купить новостройку или вторичку, продать существующую квартиру, обменять без разрыва сделки.</p>
+    </div>
+    <div class="service">
+      <h3>Аренда и управление</h3>
+      <p>Подберём жильё в аренду или поможем собственникам сдать квартиру надёжным арендаторам.</p>
+    </div>
+    <div class="service">
+      <h3>Ипотека</h3>
+      <p>Поможем подобрать банк, оформить семейную или льготную ипотеку, использовать материнский капитал. Являемся партнёром множества банков.</p>
+    </div>
+    <div class="service">
+      <h3>Юридическая проверка</h3>
+      <p>Проверим квартиру перед покупкой, историю объекта, обременения, права собственников.</p>
+    </div>
+    <div class="service">
+      <h3>Оценка недвижимости</h3>
+      <p>Проведём оценку квартиры по рынку, поможем определить честную цену для продажи или покупки.</p>
+    </div>
+  </div>
+
+  <div class="prices-block">
+    <h3 class="prices-title">Стоимость услуг</h3>
+    <p class="prices-sub">Прозрачные цены. Без скрытых комиссий.</p>
+
+    <div class="prices-grid">
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Консультация</h4>
+          <p>Разберём вашу ситуацию, подскажем надёжные варианты</p>
+        </div>
+        <div class="price-card-value free">Бесплатно</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Подбор новостройки</h4>
+          <p>Подберём квартиру от надёжного застройщика, отвезём на просмотр и сопроводим сделку.</p>
+        </div>
+        <div class="price-card-value free">Бесплатно</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Экономия на ремонте</h4>
+          <p>Скидка на ремонт, мебель, отделочные и строительные материалы от партнёров</p>
+        </div>
+        <div class="price-card-value free">до −12%</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Помощь с ипотекой</h4>
+          <p>Подберём банк, оформим семейную или льготную</p>
+        </div>
+        <div class="price-card-value free">Бесплатно</div>
+      </div>
+
+      <div class="price-card featured">
+        <div class="price-card-head">
+          <h4>Полный пакет «под ключ»</h4>
+          <p>Продажа + Подбор + юридическая проверка объекта и продавца + сопровождение сделки + безопасный расчёт</p>
+        </div>
+        <div class="price-card-value">150 000 ₽</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Сопровождение сделки</h4>
+          <p>Проверим документы, проведём экспертизу, подготовим договор, проведём сделку по ключ</p>
+        </div>
+        <div class="price-card-value">от 45 000 ₽</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Продажа объекта</h4>
+          <p>Оценим, прорекламируем, покажем, проведём переговоры, продадим с безопасным расчётом</p>
+        </div>
+        <div class="price-card-value">1% от стоимости<br><small>но не менее 100 000 ₽</small></div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Продажа + Покупка</h4>
+          <p>Проведём обе сделки без разрыва — вы не останетесь без жилья</p>
+        </div>
+        <div class="price-card-value">от 130 000 ₽</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kontakty" class="section">
+  <div class="contacts-block">
+    <div class="eyebrow-line" style="text-align:center;">Контакты</div>
+    <h2 class="section-title" style="text-align:center;">Свяжитесь <em>с нами</em></h2>
+
+    <div style="margin-top:40px;">
+      <a href="tel:+79600482718" class="contact-item">
+        <span class="label">Телефон</span>
+        +7 960 048-27-18
+      </a>
+      <a href="https://t.me/rt_888_rt" class="contact-item">
+        <span class="label">Telegram</span>
+        @rt_888_rt
+      </a>
+      <a href="https://kzn-novosele.ru" class="contact-item">
+        <span class="label">Сайт</span>
+        kzn-novosele.ru
+      </a>
+    </div>
+  </div>
+</section>
+  <section id="chat" class="panel chat-panel">
+    <h2 class="section-title">ИИ-<em>секретарь</em></h2>
+    <p class="section-sub">Задайте вопрос — ответим за секунды</p>
+
+    <div class="messages">
+      <div class="msg bot">Здравствуйте! Я секретарь Агентства недвижимости «НОВОСЕЛЬЕ». Спросите что угодно о Казани — районах, ценах, метро.</div>
+    </div>
+
+    <div class="chat-input">
+      <input placeholder="Например: сколько стоит однушка у метро Кремлёвская?">
+      <button class="btn-gold">Спросить</button>
+    </div>
+  </section>
+
+<footer>
+  © 2007–2026 · Агентство недвижимости «Новоселье» · Казань
+</footer>
+
+</body>
+</html>
+
+# ============ МЕНЮ БОТА ============
+
+MAIN_MENU_LABELS = {
+    "📚 База знаний": "kb",
+    "📊 Данные": "data",
+    "⚙️ Действия": "actions",
+}
+
+# Тексты для сообщений
+KB_MENU_TEXT = "📚 *База знаний*\nВыбери действие:"
+DATA_MENU_TEXT = "📊 *Данные*\nВыбери действие:"
+ACTIONS_MENU_TEXT = "⚙️ *Действия*\nВыбери действие:"

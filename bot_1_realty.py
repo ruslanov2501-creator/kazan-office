@@ -10,6 +10,8 @@ from telegram import (
     Update,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
 )
 from telegram.ext import (
     Application,
@@ -293,6 +295,31 @@ async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ============ ОБРАБОТЧИК КНОПОК ПОСТА ============
+async def handle_menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Обработка постоянных кнопок внизу экрана."""
+    if not is_owner(update):
+        return
+
+    text = (update.message.text or "").strip()
+
+    if text == "📚 База знаний":
+        await update.message.reply_text(
+            "📚 *База знаний*\nВыбери действие:",
+            reply_markup=get_kb_menu(),
+            parse_mode="Markdown"
+        )
+    elif text == "📊 Данные":
+        await update.message.reply_text(
+            "📊 *Данные*\nВыбери действие:",
+            reply_markup=get_data_menu(),
+            parse_mode="Markdown"
+        )
+    elif text == "⚙️ Действия":
+        await update.message.reply_text(
+            "⚙️ *Действия*\nВыбери действие:",
+            reply_markup=get_actions_menu(),
+            parse_mode="Markdown"
+        )
 
 async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -492,7 +519,8 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"• Жмите ✅ — пост уйдёт в канал\n"
             f"• Напишите «базы» — выберу файл базы знаний\n"
             f"• Напишите «обнови рынок: ...» — обновлю цены на сайте\n\n"
-            f"{cfg.COMMANDS_HINT}"
+            f"{cfg.COMMANDS_HINT}",
+            reply_markup=get_main_keyboard(),
         )
     else:
         await update.message.reply_text(
@@ -922,6 +950,9 @@ def main():
 
     app = Application.builder().token(TOKEN).build()
 
+    # Постоянные кнопки внизу
+    from telegram.ext import MessageHandler as _MH, filters as _f
+    app.add_handler(_MH(_f.TEXT & _f.Regex(r"^(📚 База знаний|📊 Данные|⚙️ Действия)$"), handle_menu_button))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(CommandHandler("ping", cmd_ping))
@@ -931,6 +962,7 @@ def main():
     app.add_handler(CommandHandler("prices", cmd_prices))
 
     # Кнопки базы знаний — регистрируем ПЕРВЫМИ, чтобы не перехватились другими
+    app.add_handler(CallbackQueryHandler(handle_menu_button, pattern=r"^menu_"))
     app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
     # Кнопки постов
     app.add_handler(CallbackQueryHandler(handle_button))
