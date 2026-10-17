@@ -83,6 +83,63 @@ def make_post_keyboard(post_id: int) -> InlineKeyboardMarkup:
 
 # ============ ГЕНЕРАЦИЯ ПОСТА ============
 
+def get_main_keyboard() -> ReplyKeyboardMarkup:
+    """Постоянное меню внизу экрана."""
+    keyboard = [
+        [KeyboardButton("📚 База знаний"), KeyboardButton("📊 Данные"), KeyboardButton("⚙️ Действия")]
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True, is_persistent=True)
+
+
+def get_kb_menu() -> InlineKeyboardMarkup:
+    """Меню действий с базой знаний."""
+    keyboard = [
+        [InlineKeyboardButton("👁 Показать", callback_data="menu_kb:show")],
+        [InlineKeyboardButton("➕ Добавить", callback_data="menu_kb:add")],
+        [InlineKeyboardButton("✏️ Заменить", callback_data="menu_kb:replace")],
+        [InlineKeyboardButton("🗑 Удалить", callback_data="menu_kb:delete")],
+        [InlineKeyboardButton("❌ Закрыть", callback_data="menu_kb:close")],
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+
+def get_kb_files_menu(action: str) -> InlineKeyboardMarkup:
+    """Выбор файла базы знаний."""
+    rows = []
+    files = list(cfg.KNOWLEDGE_FILES.keys())
+    for i in range(0, len(files), 2):
+        row = []
+        for f in files[i:i+2]:
+            row.append(InlineKeyboardButton(f, callback_data=f"kb:{action}:{f}"))
+        rows.append(row)
+    rows.append([InlineKeyboardButton("⬅️ Назад", callback_data="menu_kb:back")])
+    return InlineKeyboardMarkup(rows)
+
+
+def get_data_menu() -> InlineKeyboardMarkup:
+    """Меню данных."""
+    keyboard = [
+        [InlineKeyboardButton("💰 Обновить цены", callback_data="menu_data:prices")],
+        [InlineKeyboardButton("📈 Рыночный пульс", callback_data="menu_data:market")],
+        [InlineKeyboardButton("⏰ Возраст справочника", callback_data="menu_data:age")],
+        [InlineKeyboardButton("❌ Закрыть", callback_data="menu_data:close")],
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+
+def get_actions_menu() -> InlineKeyboardMarkup:
+    """Меню действий."""
+    keyboard = [
+        [InlineKeyboardButton("📢 Опубликовать последний пост", callback_data="menu_action:publish")],
+        [InlineKeyboardButton("📋 Очередь постов", callback_data="menu_action:queue")],
+        [InlineKeyboardButton("📊 Статус системы", callback_data="menu_action:status")],
+        [InlineKeyboardButton("🔄 Проверка связи", callback_data="menu_action:ping")],
+        [InlineKeyboardButton("❓ Помощь", callback_data="menu_action:help")],
+        [InlineKeyboardButton("❌ Закрыть", callback_data="menu_action:close")],
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+
 async def generate_post(update: Update, topic: str):
     await update.message.reply_text(
         f"Принял, хозяин. Генерирую пост:\n«{topic}»\n\nПодождите 5–15 секунд..."
