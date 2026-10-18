@@ -977,7 +977,29 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 preview = content
             await update.message.reply_text(f"📄 {msg}:\n\n{preview}")
             return
-
+    # 4.55. ПЕРЕЗАПИСЬ ФАЙЛА: «перезапиши файл prices.txt: <текст>»
+    if low.startswith("перезапиши файл"):
+        payload = text[len("перезапиши файл"):].strip()
+        if ":" not in payload:
+            await update.message.reply_text(
+                "Хозяин, формат такой:\nперезапиши файл prices.txt: \n<ваш новый текст>"
+            )
+            return
+        
+        filename, new_content = payload.split(":", 1)
+        filename = filename.strip()
+        new_content = new_content.strip()
+        
+        if not new_content:
+            await update.message.reply_text("❌ Хозяин, вы не прислали новый текст для файла.")
+            return
+            
+        ok, msg = ku.overwrite_knowledge(filename, new_content)
+        if ok:
+            await update.message.reply_text(f"✅ {msg}\n(Файл полностью перезаписан)")
+        else:
+            await update.message.reply_text(f"❌ {msg}")
+        return
     # 4.6. Удалить из файла
     for prefix in cfg.KNOWLEDGE_DELETE_PREFIXES:
         if low.startswith(prefix):

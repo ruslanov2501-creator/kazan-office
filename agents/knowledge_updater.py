@@ -61,7 +61,20 @@ def _safe_name(filename: str):
         safe += ".txt"
     return safe
 
+from pathlib import Path
 
+def overwrite_knowledge(filename: str, new_content: str):
+    """Полностью перезаписывает файл базы знаний в папке data/knowledge."""
+    file_path = Path("data") / "knowledge" / filename
+    if not file_path.exists():
+        return False, f"Файл {filename} не найден по пути {file_path}."
+    
+    try:
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        return True, f"Файл {filename} полностью перезаписан!"
+    except Exception as e:
+        return False, f"Ошибка при записи файла: {e}"
 def append_to_knowledge(filename: str, text: str):
     """Дописывает текст в конец файла базы знаний."""
     safe_name = _safe_name(filename)
