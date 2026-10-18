@@ -378,70 +378,101 @@ async def handle_menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE)
             parse_mode="Markdown"
         )
 
-async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+async def handle_menu_inline(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Обработка нажатий на Inline-кнопки меню (Показать, Добавить и т.д.)."""
     query = update.callback_query
     if query is None:
         return
 
     if query.from_user is None or query.from_user.id != ADMIN_ID:
-        await query.answer("Эти кнопки только для хозяина.", show_alert=True)
+        await query.answer("Только для хозяина.", show_alert=True)
         return
 
     await query.answer()
 
     data = query.data or ""
-    if data.startswith("kb:"):
-        # это кнопка базы знаний — обрабатывает handle_kb_button
+    if not data.startswith("menu_"):
         return
 
     parts = data.split(":")
-    if len(parts) != 3 or parts[0] != "post":
-        await query.message.reply_text("Неизвестное действие.")
+    if len(parts) != 2:
         return
 
-    action = parts[1]
-    try:
-        post_id = int(parts[2])
-    except ValueError:
-        await query.message.reply_text("Ошибка: неверный ID поста.")
-        return
+    action = parts[0]
+    sub = parts[1]
 
-    row = db.get_post(post_id)
-    if not row:
-        await query.edit_message_reply_markup(reply_markup=None)
-        await query.message.reply_text(f"Пост #{post_id} не найден в базе.")
-        return
-
-    if action == "publish":
-        post_text = row["text"]
-        try:
-            await context.bot.send_message(chat_id=CHANNEL_ID, text=post_text)
-            db.set_status(post_id, "published")
-            await query.edit_message_reply_markup(reply_markup=None)
-            await query.message.reply_text(
-                f"✅ Пост #{post_id} опубликован, хозяин.\n"
-                f"Канал: {CHANNEL_ID}\n"
-                f"Размер: {len(post_text)} знаков"
+    if action == "menu_kb":
+        if sub == "close":
+            await query.edit_message_text("Закрыто.")
+            return
+        if sub == "back":
+            await query.edit_message_text(
+                "📚 *База знаний*\nВыбери действие:",
+                reply_markup=get_kb_menu(),
+                parse_mode="Markdown"
             )
-        except Exception as e:
-            await query.message.reply_text(f"❌ Ошибка публикации:\n{str(e)[:500]}")
-
-    elif action == "edit":
-        await query.edit_message_reply_markup(reply_markup=None)
-        await query.message.reply_text(
-            f"✏️ Хозяин, вы правите пост #{post_id}.\n\n"
-            f"Напишите что изменить в формате:\n"
-            f"переделай: убери слово «динамично», добавь абзац про школы"
+            return
+        # show / add / replace / delete — показываем файлы
+        action_map = {
+            "show": "показать",
+            "add": "добавить",
+            "replace": "заменить",
+            "delete": "удалить",
+        }
+        label = action_map.get(sub, sub)
+        await query.edit_message_text(
+            f"📁 Выбери файл, чтобы *{label}*:",
+            reply_markup=get_kb_files_menu(sub),
+            parse_mode="Markdown"
         )
 
-    elif action == "reject":
-        db.set_status(post_id, "rejected")
-        await query.edit_message_reply_markup(reply_markup=None)
-        await query.message.reply_text(
-            f"❌ Пост #{post_id} отклонён, хозяин.\n"
-            f"Напишите новую тему или «переделай: ...»."
-        )
+    elif action == "menu_data":
+        if sub == "close":
+            await query.edit_message_text("Закрыто.")
+            return
+        if sub == "age":
+            await query.edit_message_text("⏰ Проверяю возраст справочника...")
+            age, date_str = u.get_prices_age()
+            if date_str is None:
+                await query.edit_message_text("Справочник не найден.")
+                return
+            status = f"Обновлён {age} дней назад" if age is not None else "возраст не определён"
+            await query.edit_message_text(
+                f"📊 Справочник цен\nДата: {date_str}\n{status}"
+            )
+        elif sub == "prices":
+            await query.edit_message_text(
+                "💰 Напишите боту:\n`обнови цены: <список>`\nили `/prices` для проверки.",
+                parse_mode="Markdown"
+            )
+        elif sub == "market":
+            await query.edit_message_text(
+                "📈 Напишите боту:\n`обнови рынок: new_build=220000, secondary=150000`",
+                parse_mode="Markdown"
+            )
 
+    elif action == "menu_action":
+        if sub == "close":
+            await query.edit_message_text("Закрыто.")
+            return
+        elif sub == "queue":
+            await query.edit_message_text("📋 Проверяю очередь...")
+            # Здесь можно вызвать логику show_queue, но проще отправить текстом
+            await query.message.reply_text("Проверьте команду «очередь» или /status.")
+        elif sub == "status":
+            await query.edit_message_text("📊 Проверяю статус...")
+            await query.message.reply_text("Проверьте команду «статус» или /status.")
+        elif sub == "ping":
+            await query.edit_message_text("pong 🏓")
+        elif sub == "help":
+            await query.edit_message_text(
+                "🆘 Список: /start, /status, /prices, «очередь», «помощь»"
+            )
+        elif sub == "publish":
+            await query.edit_message_text(
+                "📢 Напишите боту «публикуй» или /publish."
+            )
 
 # ============ ОБРАБОТЧИК КНОПОК БАЗЫ ЗНАНИЙ ============
 
@@ -1019,7 +1050,7 @@ def main():
     app.add_handler(CommandHandler("prices", cmd_prices))
 
     # Кнопки базы знаний — регистрируем ПЕРВЫМИ, чтобы не перехватились другими
-    app.add_handler(CallbackQueryHandler(handle_menu_button, pattern=r"^menu_"))
+        app.add_handler(CallbackQueryHandler(handle_menu_inline, pattern=r"^menu_"))
     app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
     # Кнопки постов
     app.add_handler(CallbackQueryHandler(handle_button))
