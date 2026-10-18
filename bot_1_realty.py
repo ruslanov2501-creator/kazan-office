@@ -1050,7 +1050,7 @@ def main():
     app.add_handler(CommandHandler("prices", cmd_prices))
 
     # Кнопки базы знаний — регистрируем ПЕРВЫМИ, чтобы не перехватились другими
-        app.add_handler(CallbackQueryHandler(handle_menu_inline, pattern=r"^menu_"))
+    app.add_handler(CallbackQueryHandler(handle_menu_inline, pattern=r"^menu_"))
     app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
     # Кнопки постов
     app.add_handler(CallbackQueryHandler(handle_button))
