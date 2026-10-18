@@ -637,7 +637,7 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
         return
 
     if update.effective_user.id == ADMIN_ID:
-        low_test = text.lower().strip(" !?.,;:")d
+        low_test = text.lower().strip(" !?.,;:")
         if low_test not in cfg.GREETING_WORDS:
             return
 
@@ -813,3 +813,418 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if low.strip(" !?.,;:") in {"базы", "база", "список баз", "какие базы"}:
         lines = ["📚 База знаний сайта:\n"]
         for fname, desc in cfg.KNOWLEDGE_FILES.items():
+            lines.append(f"• {fname} — {desc}")
+
+        keyboard = [
+            [InlineKeyboardButton(fname, callback_data=f"kb:{fname}")]
+            for fname in cfg.KNOWLEDGE_FILES
+        ]
+        keyboard.append([InlineKeyboardButton("❌ Отмена", callback_data="kb:cancel")])
+
+        await update.message.reply_text(
+            "\n".join(lines) + "\n\n👇 Выбери файл, куда добавить:",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+        )
+        return
+
+    # 2. Правка поста: «переделай: ...»
+    for prefix in cfg.REFINE_PREFIXES:
+        if low.startswith(prefix):
+            instruction = text[len(prefix):].strip()
+            if not instruction:
+                await update.message.reply_text(
+                    "Хозяин, укажите, что именно менять.\n"
+                    "Пример: переделай: убери слово «динамично», добавь про школы"
+                )
+                return
+            await refine_last_post(update, instruction)
+            return
+
+    # 3. Обновление цен: «обнови цены: ...»
+    for prefix in cfg.PRICE_UPDATE_PREFIXES:
+        if low.startswith(prefix):
+            new_prices = text[len(prefix):].strip()
+            if not new_prices:
+                await update.message.reply_text(
+                    "Хозяин, укажите новые цены после «обнови цены:».\n"
+                    "Пример:\n"
+                    "обнови цены:\n"
+                    "Студия новостройка: от 6 000 000\n"
+                    "1-комн вторичка: от 5 000 000"
+                )
+                return
+            try:
+                count, path = u.update_prices_from_text(new_prices)
+                await update.message.reply_text(
+                    f"✅ Принял новые цены, хозяин.\n\n"
+                    f"Обновлено позиций: {count}\n"
+                    f"Дата обновления: сегодня\n"
+                    f"Файл: {path}\n\n"
+                    f"Справочник теперь актуален."
+                )
+            except FileNotFoundError as e:
+                await update.message.reply_text(f"❌ {e}")
+            except ValueError as e:
+                await update.message.reply_text(f"❌ Не могу разобрать цены: {e}")
+            except Exception as e:
+                await update.message.reply_text(f"❌ Ошибка обновления: {str(e)[:500]}")
+            return
+
+    # 4. Обновление market.json (Рыночный пульс на сайте)
+    for prefix in cfg.MARKET_UPDATE_PREFIXES:
+        if low.startswith(prefix):
+            data_text = text[len(prefix):].strip()
+            if not data_text:
+                await update.message.reply_text(
+                    "Хозяин, пришлите данные после «обнови рынок:».\n\n"
+                    "Формат через запятую:\n"
+                    "обнови рынок: new_build=220000, secondary=150000, "
+                    "primary=15,7%, secondary_mort=16%, one_room=7800000\n\n"
+                    "Ключи:\n"
+                    "• new_build — цена новостройки за кв.м\n"
+                    "• secondary — цена вторички за кв.м\n"
+                    "• primary — ставка ипотеки новостройки\n"
+                    "• secondary_mort — ставка ипотеки вторички\n"
+                    "• family — семейная ипотека\n"
+                    "• it — IT-ипотека\n"
+                    "• studio, one_room, two_room — средние цены по комнатам"
+                )
+                return
+            try:
+                old = {}
+                if mu.LOCAL_PATH.exists():
+                    old = json.loads(mu.LOCAL_PATH.read_text(encoding="utf-8"))
+
+                for chunk in data_text.replace("\n", ",").split(","):
+                    if "=" not in chunk:
+                        continue
+                    k, v = chunk.split("=", 1)
+                    k, v = k.strip(), v.strip()
+                    if not k:
+                        continue
+                    if k == "new_build":
+                        old.setdefault("price_per_sqm", {})["new_build_median"] = int(v)
+                    elif k == "secondary":
+                        old.setdefault("price_per_sqm", {})["secondary_median"] = int(v)
+                    elif k == "primary":
+                        old.setdefault("mortgage", {})["primary"] = v
+                    elif k == "secondary_mort":
+                        old.setdefault("mortgage", {})["secondary"] = v
+                    elif k == "family":
+                        old.setdefault("mortgage", {})["family"] = v
+                    elif k == "it":
+                        old.setdefault("mortgage", {})["it"] = v
+                    elif k == "one_room":
+                        old.setdefault("average_price", {})["one_room"] = int(v)
+                    elif k == "two_room":
+                        old.setdefault("average_price", {})["two_room"] = int(v)
+                    elif k == "studio":
+                        old.setdefault("average_price", {})["studio"] = int(v)
+
+                old["updated"] = datetime.now().strftime("%Y-%m-%d")
+
+                ok, msg = mu.update_market(old)
+                if ok:
+                    await update.message.reply_text(f"✅ {msg}")
+                else:
+                    await update.message.reply_text(f"❌ {msg}")
+            except Exception as e:
+                await update.message.reply_text(f"❌ Ошибка: {str(e)[:300]}")
+            return
+
+    # 5. Добавление в базу знаний (без кнопок, текстом)
+    for prefix in cfg.KNOWLEDGE_ADD_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if not payload:
+                await update.message.reply_text(
+                    "Хозяин, формат такой:\n"
+                    "добавь в базу districts.txt: Ново-Савиновский — самый густонаселённый\n\n"
+                    "Или напишите «базы» — там кнопки выбора файла."
+                )
+                return
+            if ":" in payload:
+                filename, content = payload.split(":", 1)
+                filename = filename.strip()
+                content = content.strip()
+            else:
+                filename = "faq.txt"
+                content = payload
+
+            if not content:
+                await update.message.reply_text("Хозяин, текст после имени файла пустой.")
+                return
+
+            ok, msg = ku.append_to_knowledge(filename, content)
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
+    # 4.5. Показать файл: «покажи metro.txt»
+    for prefix in cfg.KNOWLEDGE_SHOW_PREFIXES:
+        if low.startswith(prefix):
+            fname = text[len(prefix):].strip()
+            if not fname:
+                await update.message.reply_text(
+                    "Хозяин, укажите имя файла: покажи metro.txt"
+                )
+                return
+            content, msg = ku.show_file(fname)
+            if content is None:
+                await update.message.reply_text(f"❌ {msg}")
+                return
+            if len(content) > 3800:
+                preview = content[:3800] + "\n\n[...обрезано, файл длинный...]"
+            else:
+                preview = content
+            await update.message.reply_text(f"📄 {msg}:\n\n{preview}")
+            return
+
+    # 4.6. Удалить из файла
+    for prefix in cfg.KNOWLEDGE_DELETE_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if ":" not in payload:
+                await update.message.reply_text(
+                    "Хозяин, формат:\nудали из metro.txt: фрагмент"
+                )
+                return
+            fname, fragment = payload.split(":", 1)
+            ok, msg = ku.delete_from_knowledge(fname.strip(), fragment.strip())
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
+
+    # 4.7. Заменить в файле
+    for prefix in cfg.KNOWLEDGE_REPLACE_PREFIXES:
+        if low.startswith(prefix):
+            payload = text[len(prefix):].strip()
+            if ":" not in payload or "->" not in payload:
+                await update.message.reply_text(
+                    "Хозяин, формат:\nзамени в metro.txt: старое -> новое"
+                )
+                return
+            fname, rest = payload.split(":", 1)
+            old_frag, new_frag = rest.split("->", 1)
+            ok, msg = ku.replace_in_knowledge(
+                fname.strip(), old_frag.strip(), new_frag.strip()
+            )
+            await update.message.reply_text(f"✅ {msg}" if ok else f"❌ {msg}")
+            return
+
+    # 6. Служебные вопросы
+    low_norm = low.strip()
+    if low_norm in cfg.BOT_QUESTIONS:
+        await update.message.reply_text(cfg.BOT_ANSWER)
+        return
+    if low_norm in cfg.HOW_ARE_YOU:
+        await update.message.reply_text(cfg.HOW_ARE_YOU_ANSWER)
+        return
+    if low_norm in cfg.WHAT_CAN_YOU:
+        await show_help(update, context)
+        return
+
+    # 7. Горячие слова
+    low_clean = low.strip(" !?.,;:")
+
+    if low_clean in cfg.PING_WORDS:
+        await update.message.reply_text("Слушаюсь, хозяин. pong 🏓")
+        return
+    if low_clean in cfg.PUBLISH_WORDS:
+        await publish_last_post(update, context)
+        return
+    if low_clean in cfg.STATUS_WORDS:
+        await show_status(update, context)
+        return
+    if low_clean in cfg.PRICES_WORDS:
+        await show_prices(update, context)
+        return
+    if low_clean in cfg.QUEUE_WORDS:
+        await show_queue(update, context)
+        return
+    if low_clean in cfg.HELP_WORDS:
+        await show_help(update, context)
+        return
+
+    # 8. Короткие проверки
+    if len(text) < 5:
+        await update.message.reply_text(
+            "Хозяин, тема слишком короткая. Напишите подробнее.\n\n" + cfg.COMMANDS_HINT
+        )
+        return
+
+    if text.endswith("?") and len(text) < 40:
+        await update.message.reply_text(cfg.BOT_ANSWER)
+        return
+
+    # 9. Тема поста
+    await generate_post(update, text)
+
+
+# ============ ПЛАНИРОВЩИКИ ============
+
+async def check_prices_monthly(context: ContextTypes.DEFAULT_TYPE):
+    """Напоминание 2-го числа каждого месяца про справочник цен."""
+    age, date_str = u.get_prices_age()
+    if date_str is None:
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text="⚠️ Хозяин, 2-е число. Справочник цен не найден или в нём нет даты.",
+            )
+        except Exception:
+            pass
+        return
+
+    if age is None:
+        msg = "⚠️ Хозяин, 2-е число. Не могу определить возраст справочника."
+    elif age > 30:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"⚠️ Справочник цен устарел.\n"
+            f"Обновлён {age} дней назад.\n\n"
+            f"Пора обновить — напишите боту: «обнови цены: ...»"
+        )
+    elif age > 25:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"⏰ Скоро устареет. Обновлён {age} дней назад."
+        )
+    else:
+        msg = (
+            f"📅 Хозяин, 2-е число.\n\n"
+            f"✅ Справочник свежий. Обновлён {age} дней назад."
+        )
+
+    try:
+        await context.bot.send_message(chat_id=ADMIN_ID, text=msg)
+    except Exception as e:
+        print(f"[bot] не смог отправить напоминание: {e}")
+
+
+async def check_github_token_daily(context: ContextTypes.DEFAULT_TYPE):
+    """Раз в день проверяет срок действия GitHub-токена."""
+    days = mu.days_until_expire()
+    if days is None:
+        return
+    if days <= 10:
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text=(
+                    f"⚠️ Хозяин, GitHub-токен истекает через {days} дней.\n\n"
+                    f"Пора создать новый: github.com/settings/tokens\n"
+                    f"И обновить в:\n"
+                    f"• .env (локально)\n"
+                    f"• Render → kazan-bot-realty → Environment"
+                ),
+            )
+        except Exception as e:
+            print(f"[bot] не смог напомнить про токен: {e}")
+
+
+# ============ ОШИБКИ ============
+
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE):
+    err = context.error
+    print(f"[ОШИБКА] {type(err).__name__}: {err}")
+    if isinstance(update, Update) and is_owner(update):
+        try:
+            await context.bot.send_message(
+                chat_id=ADMIN_ID,
+                text=f"⚠️ Ошибка в боте:\n{type(err).__name__}: {str(err)[:500]}",
+            )
+        except Exception:
+            pass
+
+
+# ============ ЗАПУСК ============
+
+def main():
+    print("Бот запускается...")
+    print(f"Хозяин (ID): {ADMIN_ID}")
+    print(f"Канал: {CHANNEL_ID}")
+    print(f"Группа: {GROUP_ID or 'не указана'}")
+
+    st = db.stats()
+    print(f"[db] Постов: {st['total']}, черновиков {st['draft']}, опубликовано {st['published']}, отклонено {st['rejected']}")
+
+    days = mu.days_until_expire()
+    if days is not None:
+        print(f"[github] Токен истекает через {days} дней")
+
+    app = Application.builder().token(TOKEN).build()
+
+    # Постоянные кнопки внизу
+    from telegram.ext import MessageHandler as _MH, filters as _f
+    app.add_handler(_MH(_f.TEXT & _f.Regex(r"^(📚 База знаний|📊 Данные|⚙️ Действия)$"), handle_menu_button))
+    app.add_handler(CommandHandler("start", cmd_start))
+    app.add_handler(CommandHandler("id", cmd_id))
+    app.add_handler(CommandHandler("ping", cmd_ping))
+    app.add_handler(CommandHandler("status", cmd_status))
+    app.add_handler(CommandHandler("post", cmd_post))
+    app.add_handler(CommandHandler("publish", cmd_publish))
+    app.add_handler(CommandHandler("prices", cmd_prices))
+
+    # Кнопки базы знаний — регистрируем ПЕРВЫМИ, чтобы не перехватились другими
+    app.add_handler(CallbackQueryHandler(handle_menu_inline, pattern=r"^menu_"))
+    app.add_handler(CallbackQueryHandler(handle_kb_button, pattern=r"^kb:"))
+    app.add_handler(CallbackQueryHandler(handle_show_file, pattern=r"^showfile:"))
+    # Кнопки постов
+    app.add_handler(CallbackQueryHandler(handle_button))
+
+    app.add_handler(
+        MessageHandler(
+            filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE,
+            handle_message,
+        )
+    )
+
+    app.add_handler(
+        MessageHandler(
+            filters.TEXT & ~filters.COMMAND & filters.ChatType.GROUPS,
+            handle_group_message,
+        )
+    )
+    print("[bot] Обработчик групп подключён")
+
+    app.add_error_handler(on_error)
+
+    # Планировщики
+    try:
+        app.job_queue.run_monthly(
+            check_prices_monthly,
+            when=time(hour=9, minute=0),
+            day=2,
+            name="monthly_prices_check",
+        )
+        print("[job] Напоминание про цены: 2-е число, 9:00")
+    except Exception as e:
+        print(f"[job] Не смог запланировать напоминание про цены: {e}")
+
+    try:
+        app.job_queue.run_daily(
+            check_github_token_daily,
+            time=time(hour=10, minute=0),
+            name="daily_github_token_check",
+        )
+        print("[job] Проверка GitHub-токена: каждый день в 10:00")
+    except Exception as e:
+        print(f"[job] Не смог запланировать проверку токена: {e}")
+
+    print("Бот запущен. Открой Telegram и напиши /start своему боту.")
+    print("Чтобы остановить — нажми Ctrl+C в терминале.")
+
+    async def start_all():
+        asyncio.create_task(run_health_server())
+        await app.initialize()
+        await app.start()
+        await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+        while True:
+            await asyncio.sleep(3600)
+
+    try:
+        asyncio.run(start_all())
+    except (KeyboardInterrupt, SystemExit):
+        print("Бот остановлен.")
+
+
+if __name__ == "__main__":
+    main()
