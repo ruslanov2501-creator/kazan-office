@@ -475,6 +475,69 @@ async def handle_menu_inline(update: Update, context: ContextTypes.DEFAULT_TYPE)
             )
 
 # ============ ОБРАБОТЧИК КНОПОК БАЗЫ ЗНАНИЙ ============
+async def handle_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    if query is None:
+        return
+
+    if query.from_user is None or query.from_user.id != ADMIN_ID:
+        await query.answer("Эти кнопки только для хозяина.", show_alert=True)
+        return
+
+    await query.answer()
+
+    data = query.data or ""
+    if data.startswith("kb:"):
+        return
+
+    parts = data.split(":")
+    if len(parts) != 3 or parts[0] != "post":
+        await query.message.reply_text("Неизвестное действие.")
+        return
+
+    action = parts[1]
+    try:
+        post_id = int(parts[2])
+    except ValueError:
+        await query.message.reply_text("Ошибка: неверный ID поста.")
+        return
+
+    row = db.get_post(post_id)
+    if not row:
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text(f"Пост #{post_id} не найден в базе.")
+        return
+
+    if action == "publish":
+        post_text = row["text"]
+        try:
+            await context.bot.send_message(chat_id=CHANNEL_ID, text=post_text)
+            db.set_status(post_id, "published")
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text(
+                f"✅ Пост #{post_id} опубликован, хозяин.\n"
+                f"Канал: {CHANNEL_ID}\n"
+                f"Размер: {len(post_text)} знаков"
+            )
+        except Exception as e:
+            await query.message.reply_text(f"❌ Ошибка публикации:\n{str(e)[:500]}")
+
+    elif action == "edit":
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text(
+            f"✏️ Хозяин, вы правите пост #{post_id}.\n\n"
+            f"Напишите что изменить в формате:\n"
+            f"переделай: убери слово «динамично», добавь абзац про школы"
+        )
+
+    elif action == "reject":
+        db.set_status(post_id, "rejected")
+        await query.edit_message_reply_markup(reply_markup=None)
+        await query.message.reply_text(
+            f"❌ Пост #{post_id} отклонён, хозяин.\n"
+            f"Напишите новую тему или «переделай: ...»."
+        )
+
 
 async def handle_kb_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработка кнопок базы знаний."""
