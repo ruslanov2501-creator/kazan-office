@@ -6,6 +6,7 @@ services:
     rootDir: site
     buildCommand: pip install -r ../requirements.txt
     startCommand: python main.py
+    autoDeploy: true
     envVars:
       - key: GROQ_API_KEY
         sync: false
