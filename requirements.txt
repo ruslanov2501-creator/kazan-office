@@ -1,4 +1,4 @@
-python-telegram-bot[job-queue]==22.8
+python-telegram-bot[job-queue]==21.10.1
 openai
 python-dotenv
 fastapi
