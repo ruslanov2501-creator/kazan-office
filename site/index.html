@@ -495,9 +495,6 @@ background: url('kazan.jpg') center/cover no-repeat;
   }
 
 </style>
-<!-- Fancybox для галереи -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css"/>
-<script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
 </head>
 <body>
 <nav class="top-menu">
@@ -758,25 +755,24 @@ background: url('kazan.jpg') center/cover no-repeat;
 
   <!-- Сетка 1: Первые 3 фото (всегда видны) -->
   <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
-<a href="portfolio/work_1.jpg" data-fancybox="gallery" style="aspect-ratio: 1/1; background: url('portfolio/work_1.jpg') center/cover no-repeat; display: block; cursor: pointer;"></a>
-<a href="portfolio/work_2.jpg" data-fancybox="gallery" style="aspect-ratio: 1/1; background: url('portfolio/work_2.jpg') center/cover no-repeat; display: block; cursor: pointer;"></a>
-<a href="portfolio/work_3.jpg" data-fancybox="gallery" style="aspect-ratio: 1/1; background: url('portfolio/work_3.jpg') center/cover no-repeat; display: block; cursor: pointer;"></a>
+    <img src="portfolio/work_1.jpg" onclick="openFullscreen(this.src)" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; border-radius: 4px;">
+    <img src="portfolio/work_2.jpg" onclick="openFullscreen(this.src)" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; border-radius: 4px;">
+    <img src="portfolio/work_3.jpg" onclick="openFullscreen(this.src)" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; border-radius: 4px;">
   </div>
 
   <!-- Скрытая часть: 2 фото + кнопка ВК -->
   <div id="gallery-more" style="display: none;">
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
-<a href="portfolio/work_4.jpg" data-fancybox="gallery" style="aspect-ratio: 1/1; background: url('portfolio/work_4.jpg') center/cover no-repeat; display: block; cursor: pointer;"></a>
-<a href="portfolio/work_5.jpg" data-fancybox="gallery" style="aspect-ratio: 1/1; background: url('portfolio/work_5.jpg') center/cover no-repeat; display: block; cursor: pointer;"></a>
-
+      <img src="portfolio/work_4.jpg" onclick="openFullscreen(this.src)" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; border-radius: 4px;">
+      <img src="portfolio/work_5.jpg" onclick="openFullscreen(this.src)" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; border-radius: 4px;">
+      
       <!-- 6-я ячейка: кнопка ВК -->
-      <a href="https://vk.ru/album13769381_249854094" target="_blank" style="aspect-ratio: 1/1; background: rgba(197, 168, 90, 0.1); border: 1px dashed #c5a85a; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #c5a85a; transition: background 0.3s;" onmouseover="this.style.background='rgba(197, 168, 90, 0.2)'" onmouseout="this.style.background='rgba(197, 168, 90, 0.1)'">
+      <a href="https://vk.ru/album13769381_249854094" target="_blank" style="aspect-ratio: 1/1; background: rgba(197, 168, 90, 0.1); border: 1px dashed #c5a85a; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #c5a85a; transition: background 0.3s;">
         <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-bottom: 8px;"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
         <span style="font-size: 13px; font-weight: 600; text-align: center;">Смотреть все<br>работы в ВК</span>
       </a>
     </div>
   </div>
-
   <!-- Кнопка "Показать еще" -->
   <div id="btn-show-container" style="text-align: center;">
     <button id="showMoreBtn" style="padding: 12px 30px; background: transparent; border: 1px solid #c5a85a; color: #c5a85a; border-radius: 4px; cursor: pointer; font-weight: 500; transition: all 0.3s;">Показать еще фото</button>
@@ -832,22 +828,22 @@ background: url('kazan.jpg') center/cover no-repeat;
 </footer>
 
 
-<!-- Скрипт для включения зума и свайпов -->
+<style>
+  #fullscreen-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 9999; align-items: center; justify-content: center; cursor: zoom-out;
+  }
+  #fullscreen-overlay img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+  }
+</style>
+<div id="fullscreen-overlay" onclick="this.style.display='none'">
+  <img id="fullscreen-img" src="">
+</div>
 <script>
-  window.addEventListener('DOMContentLoaded', function() {
-    Fancybox.bind("[data-fancybox]", {
-      Toolbar: {
-        display: {
-          left: ["infobar"],
-          middle: [],
-          right: ["zoom", "slideShow", "thumbs", "close"],
-        },
-      },
-      Images: {
-        zoom: true, 
-      },
-    });
-  });
+  function openFullscreen(src) {
+    document.getElementById('fullscreen-img').src = src;
+    document.getElementById('fullscreen-overlay').style.display = 'flex';
+  }
 </script>
 </body>
 </html>
