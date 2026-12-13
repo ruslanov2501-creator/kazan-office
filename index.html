@@ -1,0 +1,1955 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Казань · Недвижимость · Новоселье</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  #zayavka, #rynok, #o-nas, #ceny, #kontakty, #strahovanie, #design {
+    scroll-margin-top: 120px;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #e8e6e0;
+    background: #0a0c0d;
+    min-height: 100vh;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+background: url('kazan.jpg') center/cover no-repeat;
+    filter: blur(3px) brightness(0.7) saturate(1.1);
+    transform: scale(1.05);
+    z-index: -2;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10,12,13,0.55) 0%, rgba(10,12,13,0.75) 100%);
+    z-index: -1;
+  }
+
+  .top-menu {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    padding: 22px 20px;
+    background: rgba(10,12,13,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(197, 168, 90, 0.15);
+    flex-wrap: wrap;
+  }
+  .top-menu a {
+    color: #c5c2b8;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .top-menu a:hover { color: #c5a85a; }
+  .top-menu a:hover::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #c5a85a;
+  }
+
+  .hero {
+    text-align: center;
+    padding: 100px 20px 70px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .hero .eyebrow {
+    color: #c5a85a;
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    font-weight: 600;
+  }
+  .hero .eyebrow .glow {
+    font-size: 32px;
+    font-weight: 800;
+    color: #c5a85a;
+    letter-spacing: 0;
+    text-shadow:
+      0 0 4px rgba(197, 168, 90, 0.7),
+      0 0 10px rgba(197, 168, 90, 0.35);
+    margin-right: 6px;
+    display: inline-block;
+    transform: translateY(2px);
+  }
+  .hero h1 {
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #f0ede5;
+    letter-spacing: -1.5px;
+    margin-bottom: 24px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: #c5a85a;
+    font-weight: 700;
+  }
+  .hero .lead {
+    font-size: 17px;
+    color: #c5c2b8;
+    max-width: 620px;
+    margin: 0 auto 40px;
+    font-weight: 300;
+    line-height: 1.8;
+  }
+  .hero .divider {
+    width: 60px;
+    height: 1px;
+    background: #c5a85a;
+    margin: 40px auto 0;
+  }
+
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .panel {
+    background: rgba(20, 23, 25, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(197, 168, 90, 0.12);
+    border-top: 2px solid #c5a85a;
+    border-radius: 4px;
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #d4d0c8;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+  .section-title em {
+    font-style: normal;
+    color: #c5a85a;
+    font-weight: 700;
+  }
+  .section-sub {
+    color: #c5c2b8;
+    font-size: 14px;    
+    text-align: center;
+    margin-bottom: 28px;
+    font-weight: 300;
+  }
+
+  .btn-gold {
+    padding: 14px 32px;
+    background: #c5a85a;
+    color: #0a0c0d;
+    border: 0;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-radius: 4px;
+  }
+  .btn-gold:hover {
+    background: #d4b96a;
+    transform: translateY(-1px);
+  }
+
+  .two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 760px) {
+    .two-cols { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 38px; letter-spacing: -0.5px; }
+    .top-menu { gap: 16px; padding: 14px 12px; }
+    .top-menu a { font-size: 11px; letter-spacing: 1px; }
+    .panel { padding: 24px; }
+    .section-title { font-size: 26px; }
+  }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-row input, textarea {
+    flex: 1;
+    padding: 14px 16px;
+    background: rgba(10, 12, 13, 0.6);
+    border: 1px solid rgba(197, 168, 90, 0.2);
+    color: #f0ede5;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    width: 100%;
+    border-radius: 4px;
+  }
+  .form-row input:focus, textarea:focus { border-color: #c5a85a; }
+  textarea { margin-bottom: 14px; resize: vertical; font-family: inherit; }
+
+  .market-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(197, 168, 90, 0.1);
+    font-size: 14px;
+  }
+  .market-item:last-child { border-bottom: none; }
+  .market-label { color: #c5c2b8; font-weight: 300; }
+  .market-value {
+    color: #f0ede5;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .market-value em {
+    color: #c5a85a;
+    font-style: normal;
+    font-size: 13px;
+    font-weight: 500;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .section {
+    padding: 80px 24px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  .about-text {
+    font-size: 16px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.9;
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .about-text p { margin-bottom: 20px; }
+  .about-text strong { color: #f0ede5; font-weight: 600; }
+
+  .services {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 760px) { .services { grid-template-columns: 1fr; } }
+  .service {
+    padding: 28px 24px;
+    background: rgba(20, 23, 25, 0.6);
+    border: 1px solid rgba(197, 168, 90, 0.12);
+    border-top: 2px solid #c5a85a;
+    border-radius: 0 0 4px 4px;
+        text-align: center;
+  }
+  .service h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #eeebe3;
+    margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+  .service p {
+    font-size: 14px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* СТОИМОСТЬ УСЛУГ — карточки */
+  .prices-block {
+    margin-top: 40px;
+    padding: 48px 40px;
+    background: rgba(20, 23, 25, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(197, 168, 90, 0.15);
+    border-top: 2px solid #c5a85a;
+    border-radius: 4px;
+  }
+  .section-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #f0ede5;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+    text-align: center;
+  }
+  .prices-sub {
+    color: #c5c2b8;
+    font-size: 14px;
+    margin-bottom: 32px;
+    text-align: center;
+    font-weight: 300;
+  }
+  .prices-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+    .prices-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .prices-grid { grid-template-columns: 1fr; }
+  }
+
+  .price-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 22px;
+    background: rgba(10, 12, 13, 0.5);
+    border: 1px solid rgba(197, 168, 90, 0.15);
+    border-radius: 4px;
+    transition: all 0.3s;
+    min-height: 180px;
+  }
+  .price-card:hover {
+    border-color: rgba(197, 168, 90, 0.5);
+    transform: translateY(-2px);
+  }
+  .price-card.featured {
+    background: rgba(197, 168, 90, 0.06);
+    border: 1px solid rgba(197, 168, 90, 0.4);
+    border-top: 2px solid #c5a85a;
+  }
+  .price-card {
+    text-align: center;
+    align-items: center;
+  }
+  .price-card-head h4 {
+    text-align: center;
+  }
+  .price-card-head p {
+    text-align: center;
+  }
+  .price-card-value {
+    text-align: center;
+  }
+
+  .price-card-head h4 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #eeebe3;
+    margin-bottom: 8px;
+    letter-spacing: -0.2px;
+  }
+  .price-card-head p {
+    font-size: 13px;
+    color: #c5c2b8;
+    font-weight: 300;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .price-card-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #c5a85a;
+    letter-spacing: -0.3px;
+    margin-top: auto;
+    line-height: 1.2;
+  }
+  .price-card-value.free {
+    color: #7ddc7d;
+  }
+  .price-card-value small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9a9790;
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+
+  /* КОНТАКТЫ */
+  .contacts-block {
+    text-align: center;
+  }
+  .contact-item {
+    display: inline-block;
+    margin: 16px 32px;
+    color: #c5c2b8;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 400;
+    transition: color 0.3s;
+  }
+  .contact-item:hover { color: #c5a85a; }
+  .contact-item .label {
+    display: block;
+    color: #5a5852;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  footer {
+    padding: 40px 24px;
+    text-align: center;
+    color: #5a5852;
+    font-size: 12px;
+    letter-spacing: 1px;
+    border-top: 1px solid rgba(197, 168, 90, 0.1);
+    margin-top: 60px;
+  }
+
+  .eyebrow-line {
+    color: #c5a85a;
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+/* Мобильные заголовки секций и отступы карточек */
+@media (max-width: 760px) {
+  h2.section-title,
+  .prices-block > h2.section-title,
+  .prices-block > h3.section-title {
+    font-size: clamp(22px, 6.7vw, 26px) !important;
+    line-height: 1.25;
+    font-weight: 700;
+    text-align: center !important;
+    letter-spacing: -0.4px;
+    margin-bottom: 12px;
+  }
+
+  #o-nas .section-title, .section-title {
+    font-size: clamp(22px, 6.7vw, 26px) !important;
+  }
+
+  .prices-block {
+    padding: clamp(24px, 6vw, 32px)
+             clamp(16px, 5vw, 24px) !important;
+  }
+    /* Сдвиг фонового фото влево на телефоне, чтобы был виден Кремль */
+  body::before {
+    background-position: 20% center !important;
+  }
+  /* Красивое оформление блока руководителя в 3 строки на телефоне */
+  #o-nas .ip-info {
+    line-height: 1.45 !important;
+  }
+  #o-nas .ip-role {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #c5a85a;
+    margin-bottom: 4px;
+  }
+  #o-nas .ip-dash {
+    display: none;
+  }
+  #o-nas .ip-status {
+    display: block;
+    font-size: 15px;
+    opacity: 0.9;
+  }
+  #o-nas .ip-name {
+    display: block;
+    font-size: 17px;
+    margin-top: 2px;
+  }
+  /* Принудительный перенос слова на новую строку на телефоне */
+  .eyebrow-line {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .mob-break {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 4px !important;
+  }
+
+}
+/* Выравнивание всех заголовков секций по центру на всех экранах */
+h2.section-title {
+  text-align: center !important;
+}
+
+  /* v5-uniform-gap */
+  :root { --sp: 60px; }
+
+  /* Универсальная нормализация: секции получают только padding, без margin */
+  .section, .prices-block {
+    padding-top: var(--sp) !important;
+    padding-bottom: var(--sp) !important;
+    margin-top: var(--sp) !important;
+    margin-bottom: var(--sp) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* Убираем каскадные margin у карточек сверху страницы */
+  .hero { padding-bottom: var(--sp) !important; }
+  .panel, .two-cols { margin-bottom: 0 !important; }
+
+  /* Панели внутри .two-cols не должны добавлять свой padding к «стыку» с #o-nas */
+  .two-cols > .panel { padding-bottom: 36px !important; } /* сохраняем внутренний вид карточки */
+
+  /* Схлопываем пустые якорные спейсеры, но оставляем их в DOM */
+  #ceny, #design {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    scroll-margin-top: 100px;
+  }
+
+  /* Убираем нижний margin у footer, чтобы не было лишнего «пузыря» внизу */
+  footer { margin-top: 0 !important; }
+
+  /* Якоря — отступ под sticky-шапку */
+  #zayavka, #rynok, #o-nas, #ceny, #ceny, #kontakty, #strahovanie, #design {
+    scroll-margin-top: 100px;
+  }
+
+  @media (max-width: 760px) {
+    :root { --sp: 40px; }
+    #zayavka, #rynok, #o-nas, #ceny, #ceny, #kontakty, #strahovanie, #design {
+      scroll-margin-top: 70px;
+    }
+  }
+  
+  @media (max-width: 760px) {
+    body > .prices-block {
+      width: calc(100% - 48px) !important;
+      max-width: none !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+  }
+
+  /* На мобильных список работ дизайн-проекта перестраивается в одну колонку,
+     чтобы текст не выходил за правую границу карточки и оставался читаемым. */
+  @media (max-width: 760px) {
+    #design + .prices-block ul {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+
+  /* На телефонах золотые подписи разделов остаются у верхнего левого края карточки, как на desktop. */
+  @media (max-width: 760px) {
+    .eyebrow-line {
+      text-align: left !important;
+      justify-content: flex-start !important;
+    }
+  }
+
+
+  /* Компактное раскрытие полного перечня дизайн-проекта (работает без JavaScript). */
+  .design-list-disclosure {
+    margin-top: 14px;
+    border: 1px solid rgba(197, 168, 90, 0.35);
+    border-radius: 4px;
+    background: rgba(197, 168, 90, 0.04);
+    overflow: hidden;
+  }
+  .design-list-disclosure > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    color: #c5a85a;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .design-list-disclosure > summary::-webkit-details-marker { display: none; }
+  .design-list-disclosure > summary::after {
+    content: "+";
+    flex: 0 0 auto;
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 400;
+  }
+  .design-list-disclosure[open] > summary::after { content: "−"; }
+  .design-list-disclosure > summary:focus-visible {
+    outline: 2px solid #c5a85a;
+    outline-offset: -3px;
+  }
+  .design-list-close-label { display: none; }
+  .design-list-disclosure[open] .design-list-open-label { display: none; }
+  .design-list-disclosure[open] .design-list-close-label { display: inline; }
+  .design-list-disclosure > ul { margin: 0; padding: 0 16px 16px; }
+  #design + .prices-block .design-list-disclosure:not([open]) > ul { display: none !important; }
+  @media (max-width: 760px) {
+    .top-menu { justify-content: center !important; gap: 10px 14px !important; padding: 12px 14px !important; }
+    .top-menu > a:first-child { flex: 0 0 100% !important; width: 100% !important; margin-right: 0 !important; margin-bottom: 4px !important; }
+    .top-menu > a:last-child { margin-left: 0 !important; max-width: none !important; white-space: nowrap !important; }
+  }
+  @media (max-width: 440px) {
+    .form-row { flex-direction: column !important; gap: 10px !important; }
+  }
+  @media (max-width: 600px) {
+    .portfolio-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  }
+  #partnery .section-title, .contacts-block .section-title { margin-bottom: 8px !important; }
+  .contacts-block { padding: 28px 24px !important; margin-bottom: 24px !important; }
+  @media (max-width: 600px) {
+    #partnery { padding: 20px 14px !important; margin: 18px auto !important; }
+    .contacts-block { padding: 22px 16px !important; margin-bottom: 18px !important; }
+  }
+</style>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114781937', 'ym');
+
+    ym(114781937, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114781937" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+<meta name="description" content="Агентство недвижимости «Новоселье» в Казани. С 2007 года помогаем с покупкой, продажей, новостройками, ипотекой, дизайном интерьера и ремонтом под ключ. Телефон: +7 960 048-27-18.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "RealEstateAgent",
+  "name": "Агентство недвижимости «Новоселье»",
+  "url": "https://kzn-novosele.ru",
+  "telephone": "+7-960-048-27-18",
+  "foundingDate": "2007",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Казань",
+    "addressRegion": "Республика Татарстан",
+    "addressCountry": "RU"
+  },
+  "areaServed": "Казань"
+}
+</script>
+<style id="hero-tight-fix">
+  .hero {
+    min-height: auto !important;
+    padding-top: 24px !important;
+    padding-bottom: 36px !important;
+  }
+  @media (max-width: 760px) {
+    .hero {
+      padding-top: 16px !important;
+      padding-bottom: 28px !important;
+    }
+  }
+</style>
+<style id="kontakty-tight-fix">
+  #kontakty {
+    min-height: auto !important;
+    padding-top: 28px !important;
+    padding-bottom: 28px !important;
+    margin-top: 20px !important;
+    margin-bottom: 0 !important;
+  }
+  #kontakty h2 {
+    margin-bottom: 16px !important;
+  }
+  footer {
+    padding-top: 20px !important;
+    padding-bottom: 24px !important;
+    margin-top: 0 !important;
+  }
+  @media (max-width: 760px) {
+    #kontakty {
+      padding-top: 20px !important;
+      padding-bottom: 20px !important;
+      margin-top: 12px !important;
+    }
+    footer {
+      padding-top: 16px !important;
+      padding-bottom: 20px !important;
+    }
+  }
+</style>
+<style id="zayavka-textarea-center">
+  #zayavka textarea {
+    text-align: center !important;
+    padding-top: 24px !important;
+    padding-bottom: 16px !important;
+  }
+  #zayavka textarea::placeholder {
+    text-align: center !important;
+  }
+</style>
+</head>
+<body>
+<nav class='top-menu' style='align-items: center; padding: 16px 32px;'><a href='#' style='display: inline-flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none; margin-right: 60px; line-height: 1.2;'><span style='color: #f0ede5; font-size: 16px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase;'>НОВОСЕЛЬЕ</span><span style='color: #c5a85a; font-size: 9px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 3px;'>Недвижимость · Казань</span></a>
+  
+  <a href="#zayavka">Заявка</a>
+  <a href="#rynok">Рынок</a>
+  <a href="#o-nas">О нас</a>
+  <a href="#ceny">Услуги</a>
+  <a href="#ceny">Цены</a>
+  <a href="#kontakty">Контакты</a>
+  <a href="#design">Дизайн</a>
+
+  <a href="#strahovanie" style="margin-left: 40px; max-width: 140px; line-height: 1.1; font-size: 11px; text-align: center; white-space: normal;">Страхование ответственности</a>
+  </nav>
+<section class="hero">
+  <div class="eyebrow"><span class="glow">19</span> лет помогаем семьям в Казани</div>
+  <h1>Ваш дом <em>в Казани</em><br>начинается здесь</h1>
+  <p class="lead">
+    Мы — ваш проводник в мире недвижимости столицы Татарстана. Покупка, продажа, аренда, квартиры, новостройки и частные дома — проведем сделку под ключ с полным юридическим сопровождением
+  </p>
+  <div class="divider"></div>
+</section>
+
+<div class="container">
+
+
+  <div class="two-cols">
+    <section id="zayavka" class="panel">
+      <h2 class="section-title">Оставить <em>заявку</em></h2>
+      <p class="section-sub">Свяжемся в течение 30 минут</p>
+
+      <form id="zayavka-form">
+        <div class="form-row">
+          <input type="text" name="name" placeholder="Ваше имя" required>
+          <input type="tel" id="phone-input" name="phone" placeholder="Телефон (8 917 123 45 67)" minlength="11" required>
+        </div>
+
+        <div id="phone-hint" style="display: none; width: 100%; box-sizing: border-box; font-size: 15px; font-weight: 500; line-height: 1.4; text-align: center; padding: 10px 12px; margin-bottom: 12px; border-radius: 4px;"></div>
+
+        <textarea name="message" rows="3" style="min-height: 92px;" placeholder="Можете написать тему обращения или просто нажмите «Отправить», мы перезвоним Вам"></textarea>
+        
+        <button type="submit" id="zayavka-btn" class="btn-gold" style="width:100%">Отправить</button>
+
+        <div id="zayavka-success" style="display: none; margin-top: 14px; padding: 12px; border-radius: 4px; background: rgba(76, 175, 80, 0.15); border: 1px solid #4caf50; color: #81c784; font-size: 15px; text-align: center;">
+          Спасибо! Заявка отправлена, мы свяжемся с вами в течение 30 минут.
+        </div>
+        <div id="zayavka-error" style="display: none; margin-top: 14px; padding: 12px; border-radius: 4px; background: rgba(244, 67, 54, 0.15); border: 1px solid #f44336; color: #e57373; font-size: 15px; text-align: center;">
+          Не удалось отправить заявку. Пожалуйста, позвоните нам напрямую.
+        </div>
+
+        <p style="font-size: 11px; opacity: 0.65; margin-top: 10px; line-height: 1.4; text-align: center;">
+          Нажимая кнопку «Отправить», вы даёте согласие на обработку персональных данных.
+        </p>
+      </form>
+    </section>
+
+        <script>
+      (function () {
+        const form = document.getElementById('zayavka-form');
+        const phoneInput = document.getElementById('phone-input');
+        const phoneHint = document.getElementById('phone-hint');
+        const submitBtn = document.getElementById('zayavka-btn');
+        const successBox = document.getElementById('zayavka-success');
+        const errorBox = document.getElementById('zayavka-error');
+
+        function wordDigits(n) {
+          if (n === 1) return 'цифру';
+          if (n >= 2 && n <= 4) return 'цифры';
+          return 'цифр';
+        }
+
+        function showHint(text, type) {
+          phoneHint.style.display = 'block';
+          phoneHint.textContent = text;
+          if (type === 'error') {
+            phoneHint.style.color = '#ff8a80';
+            phoneHint.style.background = 'rgba(244, 67, 54, 0.15)';
+            phoneHint.style.border = '1px solid rgba(244, 67, 54, 0.5)';
+          } else if (type === 'success') {
+            phoneHint.style.color = '#81c784';
+            phoneHint.style.background = 'rgba(76, 175, 80, 0.12)';
+            phoneHint.style.border = '1px solid rgba(76, 175, 80, 0.4)';
+          } else {
+            phoneHint.style.color = '#c5a85a';
+            phoneHint.style.background = 'rgba(197, 168, 90, 0.1)';
+            phoneHint.style.border = '1px solid rgba(197, 168, 90, 0.35)';
+          }
+        }
+
+        phoneInput.addEventListener('input', function () {
+          const hasPlus = this.value.trim().startsWith('+');
+          const digits = this.value.replace(/\D/g, '').slice(0, 11);
+
+          let formatted = hasPlus ? '+' : '';
+          if (digits.length > 0) formatted += digits.slice(0, 1);
+          if (digits.length > 1) formatted += ' ' + digits.slice(1, 4);
+          if (digits.length > 4) formatted += ' ' + digits.slice(4, 7);
+          if (digits.length > 7) formatted += ' ' + digits.slice(7, 9);
+          if (digits.length > 9) formatted += ' ' + digits.slice(9, 11);
+
+          this.value = formatted;
+
+          const count = digits.length;
+          if (count === 0) {
+            phoneHint.style.display = 'none';
+            phoneHint.textContent = '';
+          } else if (count < 11) {
+            const left = 11 - count;
+            showHint('Осталось ввести ещё ' + left + ' ' + wordDigits(left), 'info');
+          } else {
+            showHint('✓ Номер введён полностью', 'success');
+          }
+        });
+
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          successBox.style.display = 'none';
+          errorBox.style.display = 'none';
+
+          const count = phoneInput.value.replace(/\D/g, '').length;
+          if (count < 11) {
+            const left = 11 - count;
+            showHint('Допишите номер телефона — не хватает ' + left + ' ' + wordDigits(left), 'error');
+            phoneInput.focus();
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Отправка...';
+
+          try {
+            const response = await fetch('send.php', {
+              method: 'POST',
+              body: new FormData(form),
+              headers: { 'Accept': 'application/json' }
+            });
+
+            if (response.ok) {
+              successBox.style.display = 'block';
+              phoneHint.style.display = 'none';
+              phoneHint.textContent = '';
+              form.reset();
+            } else {
+              const data = await response.json();
+              errorBox.textContent = data.error || 'Ошибка сервера Formspree (код ' + response.status + ')';
+              errorBox.style.display = 'block';
+            }
+          } catch (err) {
+            errorBox.textContent = 'Ошибка соединения с сервером (проверьте интернет или откройте сайт по домену)';
+            errorBox.style.display = 'block';
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Отправить';
+          }
+        });
+      })();
+    </script>
+
+    <section id="rynok" class="panel">
+      <h2 class="section-title">Рыночный <em>пульс</em></h2>
+      <p class="section-sub">Актуально на октябрь 2026</p>
+
+      <div class="market-item">
+        <span class="market-label">Ипотека, новостройки</span>
+        <span class="market-value"><em>от</em>15,7%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Ипотека, вторичка</span>
+        <span class="market-value"><em>от</em>16,0%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Новостройки, за кв.м</span>
+        <span class="market-value"><em>от</em>220 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Вторичка, за кв.м</span>
+        <span class="market-value"><em>от</em>170 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Средняя 1-комн.</span>
+        <span class="market-value"><em>от</em>7 800 000 ₽</span>
+      </div>
+    </section>
+  </div>
+
+</div>
+
+<style>
+  /* === ПУЛЬТ УПРАВЛЕНИЯ РАЗМЕРАМИ ДЛЯ БЛОКА "О НАС" === */
+  /* Меняйте только цифры перед px */
+
+  #o-nas .section-title, .section-title {
+    font-size: 36px; /* Размер главного заголовка: Агентство недвижимости «Новоселье» */
+  }
+
+  #o-nas .ip-info {
+    font-size: 18px; /* Размер строчки про ИП Русланову */
+  }
+
+  #o-nas .about-text p {
+    font-size: 16px; /* Размер всего основного текста ниже */
+  }
+</style>
+
+<section id="o-nas" class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 40px auto;">
+  
+  <!-- Слово "О нас" не трогаем, оно берет стандартный размер сайта -->
+  <div class="eyebrow-line">О нас</div>
+  
+  <!-- Главный заголовок в стиле вашего сайта -->
+  <h2 class="section-title">Агентство недвижимости <em>«Новоселье»</em></h2>
+
+  <div class="about-text" style="max-width: 800px; margin: 0 auto; text-align: left; line-height: 1.8;">
+    
+    <!-- Строчка про ИП с золотой полоской слева -->
+    <div class="ip-info" style="border-left: 2px solid #c5a85a; padding-left: 16px; margin-bottom: 1.5em;">
+      <span class="ip-role">Руководитель<span class="ip-dash"> — </span></span>
+      <span class="ip-status">Индивидуальный предприниматель</span>
+      <strong class="ip-name">Русланова Неля Рамилевна</strong>
+    </div>
+
+    <!-- Основной текст -->
+    <p>
+  С <strong>2007 года</strong> помогаем <strong>казанцам и тем, кто переезжает в наш город</strong>, 
+  решать жилищные вопросы и находить свой идеальный дом. За это время — сотни семей,
+  которые стали нашими постоянными клиентами и друзьями.
+</p>
+<p>
+  Мы знаем Казань <strong>изнутри</strong>: каждый район, каждую новостройку,
+  каждую школу и парк. Помогаем не просто купить или обменять квартиру,
+  а найти место, где вам будет хорошо жить.
+</p>
+<p>
+  <!--Работаем с новостройками, вторичным жильём, частными домами,
+  арендой. Помогаем с ипотекой, материнским капиталом,
+  сертификатами.-->
+</p>
+
+  </div>
+    <!-- ВСТРОЕННЫЙ БЛОК КОМАНДЫ С ФОТО -->
+  <div class="novosele-team-embed">
+    <div class="novosele-team-embed__divider"></div>
+
+    <div class="novosele-team-embed__header">
+      <!--<div class="novosele-team-embed__eyebrow-wrap">
+        <span class="novosele-team-embed__eyebrow-line"></span>
+        <span class="novosele-team-embed__eyebrow">НАША КОМАНДА</span>
+        <span class="novosele-team-embed__eyebrow-line"></span>
+      </div>-->
+      <h3 class="section-title">
+        С нами — <em>надёжно</em> и по-деловому
+      </h3>
+      <p class="novosele-team-embed__subtitle">
+        Опыт. Профессионализм. Забота о каждом клиенте.
+      </p>
+    </div>
+
+    <!-- 4 карточки сотрудников (вставь свои пути к фото в src="...") -->
+    <div class="novosele-team-embed__grid">
+      <article class="novosele-team-embed__card">
+        <img src="imagesnelya.jpg?v=202603095344" alt="Неля — руководитель" loading="lazy" decoding="async">
+        <div class="novosele-team-embed__overlay">
+          <span class="novosele-team-embed__role">РУКОВОДИТЕЛЬ - риелтор</span>
+          <h4 class="novosele-team-embed__name">Неля Русланова</h4>
+          <p class="novosele-team-embed__desc">Анализ объектов, торг, проведение сделки от А до Я</p>
+        </div>
+      </article>
+
+      <article class="novosele-team-embed__card">
+        <img src="imagesdmitry.jpg?v=202612031955" alt="Дмитрий — риелтор" loading="lazy" decoding="async">
+        <div class="novosele-team-embed__overlay">
+          <span class="novosele-team-embed__role">РИЕЛТОР</span>
+          <h4 class="novosele-team-embed__name">Дмитрий Русланов</h4>
+          <p class="novosele-team-embed__desc">Просмотры, показы, техническая экспертиза</p>
+        </div>
+      </article>
+
+      <article class="novosele-team-embed__card">
+        <img src="imagessvetlana.jpg?v=20261203" alt="Светлана — дизайнер" loading="lazy" decoding="async">
+        <div class="novosele-team-embed__overlay">
+          <span class="novosele-team-embed__role">ДИЗАЙНЕР</span>
+          <h4 class="novosele-team-embed__name">Светлана Якупова</h4>
+          <p class="novosele-team-embed__desc">Создание дизайн-проекта вашего будущего дома</p>
+        </div>
+      </article>
+
+      <article class="novosele-team-embed__card">
+        <img src="imagesartem.jpg?v=202603091825" alt="Артём — специалист по ремонту" loading="lazy" decoding="async">
+        <div class="novosele-team-embed__overlay">
+          <span class="novosele-team-embed__role">СПЕЦИАЛИСТ ПО РЕМОНТУ</span>
+          <h4 class="novosele-team-embed__name">Артём Кривоногов</h4>
+          <p class="novosele-team-embed__desc">Ремонт и отделка любой сложности</p>
+        </div>
+      </article>
+    </div>
+
+    <!-- Нижняя строка преимуществ и слоган -->
+    <div class="novosele-team-embed__footer">
+      <div class="novosele-team-embed__feature">
+        <svg class="novosele-team-embed__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20h5v-6h4v6h5V9.5"/>
+        </svg>
+        <div class="novosele-team-embed__feature-text">
+          <strong>19 лет</strong>
+          <span>опыта</span>
+        </div>
+      </div>
+
+      <div class="novosele-team-embed__feature">
+        <svg class="novosele-team-embed__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 17a1 1 0 0 1-1.4.1l-4.2-3.5a2 2 0 0 1-.2-2.9l3.1-3.4a2 2 0 0 1 2.8-.1l1.4 1.2"/>
+          <path d="M13 7a1 1 0 0 1 1.4-.1l4.2 3.5a2 2 0 0 1 .2 2.9l-3.1 3.4a2 2 0 0 1-2.8.1l-1.4-1.2"/>
+          <path d="M8.5 11.5l3 3"/>
+          <path d="M10.5 9.5l3 3"/>
+        </svg>
+        <div class="novosele-team-embed__feature-text">
+          <strong>Индивидуальный</strong>
+          <span>подход</span>
+        </div>
+      </div>
+
+      <div class="novosele-team-embed__feature">
+        <svg class="novosele-team-embed__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+        <div class="novosele-team-embed__feature-text">
+          <strong>Юридическая</strong>
+          <span>чистота сделок</span>
+        </div>
+      </div>
+
+      <div class="novosele-team-embed__slogan">
+        <span>Мы рядом</span>
+        <span>на всех этапах!</span>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    @import url('https://googleapis.com');
+
+    .novosele-team-embed {
+      margin-top: 36px;
+    }
+    .novosele-team-embed__divider {
+      width: 100%;
+      height: 1px;
+      background: rgba(197, 168, 90, 0.2);
+      margin-bottom: 36px;
+    }
+    .novosele-team-embed__header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .novosele-team-embed__eyebrow-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .novosele-team-embed__eyebrow-line {
+      display: block;
+      width: 44px;
+      height: 1px;
+      background: #c5a85a;
+      opacity: 0.8;
+    }
+    .novosele-team-embed__eyebrow {
+      color: #c5a85a;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+    }
+    .section-title {
+      margin: 0 0 8px;
+      color: #f0ede5;
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.4px;
+    }
+    .section-title span {
+      color: #c5a85a;
+    }
+    .novosele-team-embed__subtitle {
+      margin: 0;
+      color: #c5c2b8;
+      font-size: 15px;
+      font-weight: 300;
+    }
+
+    /* Сетка карточек */
+    .novosele-team-embed__grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .novosele-team-embed__card {
+      position: relative;
+      aspect-ratio: 3 / 4.2;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(197, 168, 90, 0.25);
+      border-top: 2px solid #c5a85a;
+      background: rgba(10, 12, 13, 0.65);
+    }
+    .novosele-team-embed__card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      transition: transform 0.35s ease;
+    }
+    .novosele-team-embed__card:hover img {
+      transform: scale(1.03);
+    }
+    .novosele-team-embed__overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px 14px 14px;
+      background: linear-gradient(
+        180deg,
+        rgba(10, 12, 13, 0) 46%,
+        rgba(10, 12, 13, 0.78) 72%,
+        rgba(10, 12, 13, 0.96) 100%
+      );
+      text-align: left;
+    }
+    .novosele-team-embed__role {
+      display: block;
+      margin-bottom: 3px;
+      color: #c5a85a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .novosele-team-embed__name {
+      margin: 0 0 5px;
+      color: #f0ede5;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .novosele-team-embed__desc {
+      margin: 0;
+      color: #c5c2b8;
+      font-size: 12.5px;
+      font-weight: 300;
+      line-height: 1.4;
+    }
+
+    /* Нижний ряд преимуществ */
+    .novosele-team-embed__footer {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(197, 168, 90, 0.15);
+    }
+    .novosele-team-embed__feature {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 4px 12px;
+      border-right: 1px solid rgba(197, 168, 90, 0.35);
+    }
+    .novosele-team-embed__icon {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      color: #c5a85a;
+    }
+    .novosele-team-embed__feature-text {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      line-height: 1.25;
+    }
+    .novosele-team-embed__feature-text strong {
+      color: #f0ede5;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .novosele-team-embed__feature-text span {
+      color: #c5c2b8;
+      font-size: 13.5px;
+      font-weight: 300;
+    }
+    .novosele-team-embed__slogan {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      color: #c5a85a;
+      font-family: 'Caveat', cursive;
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1.05;
+      text-align: center;
+transform: rotate(-4deg);
+}
+@media (max-width: 900px) {
+.novosele-team-embed__grid,
+.novosele-team-embed__footer {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 16px;
+}
+.novosele-team-embed__feature:nth-child(2) {
+border-right: none;
+}
+}
+@media (max-width: 560px) {
+.novosele-team-embed__eyebrow-line {
+width: 24px;
+}
+.novosele-team-embed__grid,
+.novosele-team-embed__footer {
+grid-template-columns: 1fr;
+}
+.novosele-team-embed__feature {
+justify-content: flex-start;
+border-right: none;
+border-bottom: 1px solid rgba(197, 168, 90, 0.2);
+padding-bottom: 12px;
+}
+}
+</style>
+</section>
+
+
+<!--<section id="uslugi" class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 40px auto;">
+  <div class="eyebrow-line">Услуги</div>
+  <h2 class="section-title">Что мы <em>делаем</em></h2>
+
+  <div class="services">
+    <div class="service">
+      <h3>Переезд в Казань</h3>
+      <p>Подбор, онлайн-показы, сопровождение сделки для тех, кто переезжает из другого города.</p>
+    </div>
+    <div class="service">
+      <h3>Покупка и продажа</h3>
+      <p>Помогаем купить новостройку или вторичку, продать или обменять квартиру с полной юридической проверкой объекта.</p>
+    </div>
+    <div class="service">
+      <h3>Дизайн и ремонт<br>под ключ</h3>
+      <p>Создадим дизайн-проект и выполним ремонт квартиры или дома под ключ: от черновых работ до чистовой отделки и мебели.</p>
+    </div>
+    <div class="service">
+      <h3>Быстрый выкуп</h3>
+      <p>Срочный выкуп квартир и долей в Казани. Бесплатная оценка по рынку в день обращения и выход на сделку в кратчайшие сроки.</p>
+    </div>
+    <div class="service">
+      <h3>Ипотека</h3>
+      <p>Поможем подобрать банк, оформить семейную или льготную ипотеку, использовать материнский капитал. Являемся партнёром множества банков.</p>
+    </div>
+    <div class="service">
+      <h3>Аренда и управление</h3>
+      <p>Подберём жильё в аренду или поможем собственникам сдать квартиру надёжным арендаторам.</p>
+    </div>
+  </div>
+</section>-->
+
+<!-- Полный HTML-код с секцией цен и стилями доступен в исходном скрипте -->
+<style>
+  .ceny-spoiler-btn {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 14px;
+    padding: 13px 16px;
+    border: 1px solid rgba(197, 168, 90, 0.35);
+    border-radius: 4px;
+    background: rgba(197, 168, 90, 0.04);
+    color: #c5a85a;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ceny-spoiler-btn::after { content: "+"; font-size: 22px; line-height: 1; font-weight: 400; }
+  .ceny-spoiler-btn.open::after { content: "−"; }
+  @media (max-width: 600px) {
+    .prices-grid:not(.is-open) .price-card:nth-child(n+4) { display: none !important; }
+    .ceny-spoiler-btn { display: flex !important; }
+  }
+</style><div id="ceny" style="height: 113px; min-height: 113px; flex-shrink: 0;"></div>
+<section class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 0 auto 40px auto;">
+
+<div class="eyebrow-line">Прозрачные цены.<br>Без скрытых комиссий.</div>
+    <h3 class="section-title">Стоимость <em>услуг</em></h3>
+
+    <div class="prices-grid">
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Консультация</h4>
+          <p>Разберём вашу ситуацию, подскажем надёжные варианты</p>
+        </div>
+        <div class="price-card-value free">Бесплатно</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Подбор новостройки</h4>
+          <p>Подберём квартиру от надёжного застройщика, отвезём на просмотр и сопроводим сделку.</p>
+        </div>
+        <div class="price-card-value free">Бесплатно</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Экономия на ремонте</h4>
+          <p>Скидка на ремонт, мебель, отделочные и строительные материалы от партнёров</p>
+        </div>
+        <div class="price-card-value free">до −12%</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Продажа объекта</h4>
+          <p>Оценим, прорекламируем, покажем, проведём переговоры, продадим с безопасным расчётом</p>
+        </div>
+        <div class="price-card-value">1% от стоимости<br><small>но не менее 100 000 ₽</small></div>
+      </div>
+
+      <div class="price-card featured">
+        <div class="price-card-head">
+          <h4>Полный пакет «под ключ»</h4>
+          <p>Продажа + Подбор + юридическая проверка объекта и продавца + сопровождение сделки + безопасный расчёт</p>
+        </div>
+        <div class="price-card-value">170 000 ₽</div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Подбор объекта</h4>
+          <p>Найдём квартиру, дом под Ваш запрос, проведём глубокую экспертизу, организуем безопасную сделку под ключ</p>
+        </div>
+        <div class="price-card-value">от 70 000 ₽</div>
+      </div>
+
+      <!--<div class="price-card">
+        <div class="price-card-head">
+          <h4>Продажа объекта</h4>
+          <p>Оценим, прорекламируем, покажем, проведём переговоры, продадим с безопасным расчётом</p>
+        </div>
+        <div class="price-card-value">1% от стоимости<br><small>но не менее 100 000 ₽</small></div>
+      </div>
+
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Продажа + Покупка</h4>
+          <p>Проведём обе сделки без разрыва — вы не останетесь без жилья</p>
+        </div>
+        <div class="price-card-value">от 130 000 ₽</div>
+      </div>
+      <div class="price-card">
+        <div class="price-card-head">
+          <h4>Ремонт под ключ</h4>
+          <p>Выполним ремонт и отделку любой сложности: от черновых работ до сдачи объекта</p>
+        </div>
+        <div class="price-card-value">от 100 000 ₽</div>
+      </div>-->
+  </div>
+  <button type="button" class="ceny-spoiler-btn" onclick="var g=this.previousElementSibling; g.classList.toggle('is-open'); this.classList.toggle('open'); this.textContent=g.classList.contains('is-open')?'Свернуть список услуг':'Показать ещё 6 услуг';">Показать ещё 6 услуг</button>
+    <div style="text-align: center; margin-top: 32px;">
+      <a href="#zayavka" onclick="document.querySelector('#zayavka textarea').value='Здравствуйте! Интересует консультация по услугам агентства.';" class="btn-gold" style="display: inline-block; text-decoration: none;">Получить бесплатную консультацию</a>
+      </div>
+</section>
+<!-- Секция Страхование -->
+<section id="strahovanie" class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 40px auto;">
+   <div class="eyebrow-line">Страхование <span class="mob-break">деятельности</span></div>
+
+  <h2 class="section-title" style="text-align: center;">Маркетинг <span style="color: #c5a85a;">vs</span> Реальность</h2>
+
+  <div class="about-text" style="max-width: 800px; margin: 0 auto; text-align: left; line-height: 1.8;">
+
+<p>
+      <strong>Громкие заголовки о «страховании на 100 млн» — это иллюзия безопасности.</strong> Риелторский полис страхует лишь ответственность агентства перед третьими лицами, а не возврат Ваших средств. Доказать такой случай в суде почти невозможно. Мы не продаём пустые обещания.
+    </p>
+    <p>
+      <strong>Наша репутация — не полис, а дело.</strong> Мы работаем с недвижимостью с 2007 года без скрытых комиссий и текучки кадров.
+    </p>
+    <p>
+      <strong>Наша ставка — безупречный аудит.</strong> Экспертная проверка документов изначально отсекает рискованные сделки.
+    </p>
+  </div>
+</section>
+
+
+<!-- Прозрачный якорь для секции Дизайн -->
+<div id="design" style="height: 3px; min-height: 3px; flex-shrink: 0;"></div>
+<!-- Секция Дизайн интерьера -->
+<section class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin-left: auto; margin-right: 60px;">
+  <div class="eyebrow-line">Преображение пространства<br>под ваши задачи.</div>
+  <h2 class="section-title" style="font-size: 28px; font-weight: 700; color: #f0ede5; margin-bottom: 16px; text-align: center; letter-spacing: -0.5px;">Дизайн интерьера от Светланы Якуповой</h2>
+
+
+  <div style="text-align: center; margin-bottom: 20px;">
+    <div style="display: inline-block; padding: 10px 24px; background: rgba(197, 168, 90, 0.15); border: 1px solid #c5a85a; border-radius: 30px; color: #c5a85a; font-size: 20px; font-weight: 700;">
+      3000 ₽ <span style="font-weight: 400; font-size: 14px; color: #c5c2b8; margin-left: 5px;">за 1 кв.м.</span>
+    </div>
+  </div>
+
+  <!-- Блок перечня -->
+  <div style="text-align: left; background: rgba(10, 12, 13, 0.4); border: 1px solid rgba(197, 168, 90, 0.1); border-radius: 6px; padding: 30px; margin-bottom: 32px;">
+    <div style="color: #c5a85a; font-size: 18px; font-weight: 600; margin-bottom: 20px; text-align: center; text-transform: uppercase; letter-spacing: 1px;">Что входит в дизайн-проект</div>
+    <ul style="list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> Обмерный чертеж с указанием площадей</li>
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План демонтажа перегородок (если нужен)</li>
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План монтажный (возводимых перегородок)</li>
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План помещения после перепланировки</li>
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План расстановки мебели и оборудования</li>
+      <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План размещения сантехники с привязкой</li>
+    </ul>
+
+    <details class="design-list-disclosure">
+      <summary>
+        <span class="design-list-open-label">Показать ещё 12 пунктов</span>
+        <span class="design-list-close-label">Свернуть перечень</span>
+      </summary>
+      <ul style="list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">
+
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План потолка (тип материала, уровни, размеры)</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План потолочного багета (если имеется)</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План размещения электрического освещения</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План размещения розеток и оборудования</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План спецификации дверей</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План назначения материала по стенам</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План пола с указанием напольных покрытий</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План напольного плинтуса</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> Развертки стен с декоративными элементами</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> Развертки стен с раскладкой плитки</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> План теплого пола</li>
+        <li style="position: relative; padding-left: 20px; color: #c5c2b8; font-size: 14px; line-height: 1.5;"><span style="position: absolute; left: 0; color: #c5a85a; font-size: 18px; top: -2px;">•</span> Визуализация значимых видов интерьера</li>
+      </ul>
+    </details>
+  </div>
+
+<!-- Сетка 1: Первые 3 фото (всегда видны) -->
+          <style>
+    .portfolio-unified {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .portfolio-item {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: rgba(10, 12, 13, 0.5);
+    }
+    .portfolio-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+      display: block;
+    }
+    .portfolio-unified:not(.show-all) .portfolio-item.extra-photo { display: none; }
+    .portfolio-card-btn {
+      width: 100%;
+      height: 100%;
+      background: rgba(197, 168, 90, 0.08);
+      border: 1px dashed #c5a85a;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: #c5a85a;
+      padding: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.3s;
+    }
+    .portfolio-card-btn:hover { background: rgba(197, 168, 90, 0.16); }
+    .portfolio-more-slot { display: none; }
+    .portfolio-unified.show-all .portfolio-more-slot { display: none !important; }
+    .portfolio-unified.show-all #btn-show-desktop { display: none !important; }
+    @media (max-width: 600px) {
+      .portfolio-unified { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .portfolio-item { height: 165px; }
+      .portfolio-more-slot { display: block; }
+      #btn-show-desktop { display: none !important; }
+    }
+  </style>
+
+    <div id="portfolio-grid" class="portfolio-unified">
+    <div class="portfolio-item"><img src="portfolio/work_1.jpg?v=5" alt="Дизайн интерьера 1" onclick="openFullscreen(this.src)"></div>
+    <div class="portfolio-item"><img src="portfolio/work_2.jpg?v=5" alt="Дизайн интерьера 2" onclick="openFullscreen(this.src)"></div>
+    <div class="portfolio-item"><img src="portfolio/work_3.jpg?v=5" alt="Дизайн интерьера 3" onclick="openFullscreen(this.src)"></div>
+
+    <div class="portfolio-item portfolio-more-slot">
+      <button type="button" class="portfolio-card-btn" onclick="document.getElementById('portfolio-grid').classList.add('show-all');">
+        <span style="font-size: 28px; line-height: 1; margin-bottom: 6px; font-weight: 300;">+</span>
+        <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.3;">Показать еще<br>фото</span>
+      </button>
+    </div>
+
+    <div class="portfolio-item extra-photo"><img src="portfolio/work_4.jpg?v=5" alt="Дизайн интерьера 4" onclick="openFullscreen(this.src)"></div>
+    <div class="portfolio-item extra-photo"><img src="portfolio/work_5.jpg?v=5" alt="Дизайн интерьера 5" onclick="openFullscreen(this.src)"></div>
+    <div class="portfolio-item extra-photo">
+      <a href="https://vk.ru" target="_blank" onclick="ym(114781937, 'reachGoal', 'vk_design');" class="portfolio-card-btn">
+        <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-bottom: 8px;"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.3;">Смотреть все<br>работы в ВК</span>
+      </a>
+    </div>
+  </div>
+
+  <div id="btn-show-desktop" style="text-align: center; position: relative; z-index: 10;">
+    <button type="button" onclick="document.getElementById('portfolio-grid').classList.add('show-all'); this.parentElement.style.display='none';" style="padding: 12px 30px; background: transparent; border: 1px solid #c5a85a; color: #c5a85a; border-radius: 4px; cursor: pointer; font-weight: 500; transition: all 0.3s;">Показать еще фото</button>
+  </div>
+  <div style="text-align: center; margin-top: 24px;">
+    <a href="#zayavka" onclick="document.querySelector('#zayavka textarea').value='Здравствуйте! Интересует расчёт дизайн-проекта интерьера.';" class="btn-gold" style="display: inline-block; text-decoration: none;">Заказать дизайн-проект</a>
+  </div>
+
+</section>
+
+<!-- СЕКЦИЯ КОНТАКТЫ + КОМАНДА -->
+<!-- СЕКЦИЯ ПАРТНЁРЫ И БАНКИ -->
+<section id="partnery" class="prices-block" style="padding: 24px 20px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 24px auto; overflow: hidden;">
+  <div class="eyebrow-line">Взаимодействие</div>
+  <h2 class="section-title">Наши <em>партнёры</em></h2>
+  <p class="section-sub" style="margin-bottom: 10px;">Банки и площадки размещения</p>
+
+  <style>
+    .partners-row-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #c5a85a;
+      font-weight: 600;
+      margin: 10px 0 6px;
+      text-align: left;
+      padding-left: 4px;
+    }
+    .marquee-wrap {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 10px;
+      animation: marquee-left 30s linear infinite !important;
+    }
+    .marquee-track.reverse {
+      animation: marquee-right 34s linear infinite !important;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused !important;
+    }
+    @keyframes marquee-left {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes marquee-right {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
+    .partner-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: rgba(10, 12, 13, 0.7);
+      border: 1px solid rgba(197, 168, 90, 0.2);
+      border-radius: 4px;
+      color: #f0ede5;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+    .partner-chip:hover {
+      border-color: #c5a85a;
+      background: rgba(197, 168, 90, 0.1);
+    }
+    .partner-chip img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+  </style>
+
+  <div class="partners-row-label">Банки</div>
+  <div class="marquee-wrap">
+    <div class="marquee-track reverse">
+      <div class="partner-chip"><img src="logos/sber.png" alt="Сбербанк"><span>СБЕРБАНК</span></div>
+      <div class="partner-chip"><img src="logos/vtb.png" alt="ВТБ"><span>ВТБ</span></div>
+      <div class="partner-chip"><img src="logos/akbars.png" alt="Ак Барс Банк"><span>АК БАРС</span></div>
+      <div class="partner-chip"><img src="logos/alfabank.png" alt="Альфа-Банк"><span>АЛЬФА-БАНК</span></div>
+      <div class="partner-chip"><img src="logos/domrf.png" alt="ДОМ.РФ"><span>ДОМ.РФ</span></div>
+      <div class="partner-chip"><img src="logos/gazprombank.png" alt="Газпромбанк"><span>Газпромбанк</span></div>
+      <div class="partner-chip"><img src="logos/psb.png" alt="ПСБ"><span>ПСБ</span></div>
+      <div class="partner-chip"><img src="logos/sovcombank.png" alt="Совкомбанк"><span>Совкомбанк</span></div>
+      <div class="partner-chip"><img src="logos/tbank.png" alt="Т-Банк"><span>Т-Банк</span></div>
+      <div class="partner-chip"><img src="logos/rshb.png" alt="Россельхозбанк"><span>Россельхозбанк</span></div>
+      <div class="partner-chip"><img src="logos/absolut.png" alt="Абсолют Банк"><span>Абсолют Банк</span></div>
+      <div class="partner-chip"><img src="logos/uralsib.png" alt="Уралсиб"><span>Уралсиб</span></div>
+      <!-- Дубль для бесшовной прокрутки -->
+      <div class="partner-chip"><img src="logos/sber.png" alt="Сбербанк"><span>СБЕРБАНК</span></div>
+      <div class="partner-chip"><img src="logos/vtb.png" alt="ВТБ"><span>ВТБ</span></div>
+      <div class="partner-chip"><img src="logos/akbars.png" alt="Ак Барс Банк"><span>АК БАРС</span></div>
+      <div class="partner-chip"><img src="logos/alfabank.png" alt="Альфа-Банк"><span>АЛЬФА-БАНК</span></div>
+      <div class="partner-chip"><img src="logos/domrf.png" alt="ДОМ.РФ"><span>ДОМ.РФ</span></div>
+      <div class="partner-chip"><img src="logos/gazprombank.png" alt="Газпромбанк"><span>Газпромбанк</span></div>
+      <div class="partner-chip"><img src="logos/psb.png" alt="ПСБ"><span>ПСБ</span></div>
+      <div class="partner-chip"><img src="logos/sovcombank.png" alt="Совкомбанк"><span>Совкомбанк</span></div>
+      <div class="partner-chip"><img src="logos/tbank.png" alt="Т-Банк"><span>Т-Банк</span></div>
+      <div class="partner-chip"><img src="logos/rshb.png" alt="Россельхозбанк"><span>Россельхозбанк</span></div>
+      <div class="partner-chip"><img src="logos/absolut.png" alt="Абсолют Банк"><span>Абсолют Банк</span></div>
+      <div class="partner-chip"><img src="logos/uralsib.png" alt="Уралсиб"><span>Уралсиб</span></div>
+    </div>
+  </div>
+
+  <div class="partners-row-label">Площадки</div>
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <div class="partner-chip"><img src="logos/avito.png" alt="Авито"><span>Авито</span></div>
+      <div class="partner-chip"><img src="logos/cian.png" alt="ЦИАН"><span>ЦИАН</span></div>
+      <div class="partner-chip"><img src="logos/domclick.png" alt="Домклик"><span>Домклик</span></div>
+      <div class="partner-chip"><img src="logos/yandex-realty.png" alt="Яндекс"><span>Яндекс</span></div>
+      <div class="partner-chip"><img src="logos/m2.png" alt="М2"><span>М2</span></div>
+      <div class="partner-chip"><img src="logos/nmarket.png" alt="NMarket.PRO"><span>NMarket.PRO</span></div>
+      <div class="partner-chip"><img src="logos/realty.png" alt="Realty.ru"><span>Realty.ru</span></div>
+      <div class="partner-chip"><img src="logos/restate.png" alt="Restate"><span>Restate</span></div>
+      <div class="partner-chip"><img src="logos/rosreestr.png" alt="Росреестр"><span>Росреестр</span></div>
+      <div class="partner-chip"><img src="logos/sberpravo.png" alt="СберПраво"><span>СберПраво</span></div>
+      <div class="partner-chip"><img src="logos/vk.png" alt="ВКонтакте"><span>ВКонтакте</span></div>
+      <div class="partner-chip"><img src="logos/yandex-business.png" alt="Яндекс Бизнес"><span>Яндекс Бизнес</span></div>
+      <!-- Дубль для бесшовной прокрутки -->
+      <div class="partner-chip"><img src="logos/avito.png" alt="Авито"><span>Авито</span></div>
+      <div class="partner-chip"><img src="logos/cian.png" alt="ЦИАН"><span>ЦИАН</span></div>
+      <div class="partner-chip"><img src="logos/domclick.png" alt="Домклик"><span>Домклик</span></div>
+      <div class="partner-chip"><img src="logos/yandex-realty.png" alt="Яндекс"><span>Яндекс</span></div>
+      <div class="partner-chip"><img src="logos/m2.png" alt="М2"><span>М2</span></div>
+      <div class="partner-chip"><img src="logos/nmarket.png" alt="NMarket.PRO"><span>NMarket.PRO</span></div>
+      <div class="partner-chip"><img src="logos/realty.png" alt="Realty.ru"><span>Realty.ru</span></div>
+      <div class="partner-chip"><img src="logos/restate.png" alt="Restate"><span>Restate</span></div>
+      <div class="partner-chip"><img src="logos/rosreestr.png" alt="Росреестр"><span>Росреестр</span></div>
+      <div class="partner-chip"><img src="logos/sberpravo.png" alt="СберПраво"><span>СберПраво</span></div>
+      <div class="partner-chip"><img src="logos/vk.png" alt="ВКонтакте"><span>ВКонтакте</span></div>
+      <div class="partner-chip"><img src="logos/yandex-business.png" alt="Яндекс Бизнес"><span>Яндекс Бизнес</span></div>
+    </div>
+  </div>
+</section>
+
+
+<section id="kontakty" class="prices-block" style="padding: 48px 40px; background: rgba(20, 23, 25, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(197, 168, 90, 0.15); border-top: 2px solid #c5a85a; border-radius: 4px; max-width: 1030px; margin: 40px auto;">
+  <div class="contacts-block">
+    <div class="eyebrow-line">Контакты</div>
+    <h2 class="section-title">Свяжитесь <em>с нами</em></h2>
+
+    <div style="margin-top: 10px;">
+      <a href="tel:+79600482718" class="contact-item">
+        <span class="label">Телефон</span>
+        +7 960 048-27-18
+      </a>
+
+      <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="contact-item">
+        <span class="label">Telegram</span>
+        @rt_888_rt
+      </a>
+
+      <!-- ДОБАВЛЕН MAX -->
+      <a href="https://max.ru/u/f9LHodD0cOKkyNFz-GuitdRywcLtmKP90-LexFq0Xet1oNDR0Zuqkm4UL5A" target="_blank" rel="noopener noreferrer" class="contact-item">
+        <span class="label">Мессенджер MAX</span>
+        Написать в MAX
+      </a>
+
+      <a href="https://kzn-novosele.ru" class="contact-item">
+        <span class="label">Сайт</span>
+        kzn-novosele.ru
+      </a>
+    </div>
+  </div>
+
+<footer>
+  © 2007–2026 · Агентство недвижимости «Новоселье» · Казань
+</footer>
+
+
+<style>
+  #fullscreen-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 9999; align-items: center; justify-content: center; cursor: zoom-out;
+  }
+  #fullscreen-overlay img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+  }
+  
+</style>
+<div id="fullscreen-overlay" onclick="this.style.display='none'">
+  <img id="fullscreen-img" src="">
+</div>
+<script>
+  function openFullscreen(src) {
+    document.getElementById('fullscreen-img').src = src;
+    document.getElementById('fullscreen-overlay').style.display = 'flex';
+  }
+</script>
+<script>
+  // Полноценная галерея со стрелками, крестиком, свайпами и 6-м слайдом ВК
+  (function () {
+    const photos = [
+      'portfolio/work_1.jpg?v=2',
+      'portfolio/work_2.jpg?v=2',
+      'portfolio/work_3.jpg?v=2',
+      'portfolio/work_4.jpg?v=2',
+      'portfolio/work_5.jpg?v=2'
+    ];
+    const totalSlides = photos.length + 1; // 5 фото + 1 карточка ВК
+    let currentIndex = 0;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'custom-lightbox';
+    overlay.style.cssText = 'display:none; position:fixed; inset:0; z-index:99999; background:rgba(10,12,14,0.95); backdrop-filter:blur(8px); align-items:center; justify-content:center; user-select:none;';
+
+    overlay.innerHTML = `
+      <div id="lb-counter" style="position:absolute; top:20px; left:24px; color:#c5a85a; font-size:15px; font-weight:600; letter-spacing:1px;"></div>
+      <button id="lb-close" aria-label="Закрыть" style="position:absolute; top:14px; right:18px; width:44px; height:44px; background:rgba(255,255,255,0.08); border:1px solid rgba(197,168,90,0.4); border-radius:50%; color:#fff; font-size:28px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2;">&times;</button>
+      <button id="lb-prev" aria-label="Назад" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); width:46px; height:46px; background:rgba(20,23,25,0.85); border:1px solid rgba(197,168,90,0.5); border-radius:50%; color:#c5a85a; font-size:26px; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2;">&#8249;</button>
+      
+      <img id="lb-img" src="" style="max-width:86vw; max-height:82vh; object-fit:contain; border-radius:4px; box-shadow:0 10px 40px rgba(0,0,0,0.7);">
+      
+      <!-- 6-й слайд: карточка со ссылкой в ВК -->
+      <div id="lb-vk-card" style="display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; max-width:420px; width:82vw; padding:40px 28px; background:rgba(20,23,25,0.95); border:1px solid rgba(197,168,90,0.35); border-top:2px solid #c5a85a; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,0.7);">
+        <div style="font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#c5a85a; margin-bottom:12px; font-weight:600;">Портфолио</div>
+        <div style="font-size:22px; font-weight:700; color:#fff; line-height:1.3; margin-bottom:12px;">Хотите увидеть больше проектов?</div>
+        <p style="font-size:15px; color:rgba(255,255,255,0.75); line-height:1.6; margin-bottom:26px;">Полный альбом наших реализованных интерьеров доступен в группе ВКонтакте</p>
+        <a href="https://vk.ru" target="_blank" style="display:inline-flex; align-items:center; gap:10px; padding:14px 28px; background:#c5a85a; color:#141719; font-weight:700; font-size:15px; text-decoration:none; border-radius:4px; transition:opacity 0.2s;">
+          <span>Смотреть все работы в ВК</span>
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        </a>
+      </div>
+
+      <button id="lb-next" aria-label="Вперёд" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); width:46px; height:46px; background:rgba(20,23,25,0.85); border:1px solid rgba(197,168,90,0.5); border-radius:50%; color:#c5a85a; font-size:26px; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2;">&#8250;</button>
+    `;
+    document.body.appendChild(overlay);
+
+    const lbImg = document.getElementById('lb-img');
+    const lbVkCard = document.getElementById('lb-vk-card');
+    const lbCounter = document.getElementById('lb-counter');
+
+    function showSlide(index) {
+      if (index < 0) index = totalSlides - 1;
+      if (index >= totalSlides) index = 0;
+      currentIndex = index;
+
+      lbCounter.textContent = (currentIndex + 1) + ' / ' + totalSlides;
+
+      if (currentIndex === photos.length) {
+        // Показываем 6-й слайд (карточку ВК)
+        lbImg.style.display = 'none';
+        lbVkCard.style.display = 'flex';
+      } else {
+        // Показываем фотографию
+        lbVkCard.style.display = 'none';
+        lbImg.style.display = 'block';
+        lbImg.src = photos[currentIndex];
+      }
+    }
+
+    function closeLightbox() {
+      overlay.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+
+    window.openFullscreen = function (src) {
+      const foundIndex = photos.findIndex(p => src.includes(p.split('?')[0]));
+      currentIndex = foundIndex !== -1 ? foundIndex : 0;
+      showSlide(currentIndex);
+      overlay.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    };
+
+    document.getElementById('lb-close').onclick = closeLightbox;
+    document.getElementById('lb-prev').onclick = function (e) { e.stopPropagation(); showSlide(currentIndex - 1); };
+    document.getElementById('lb-next').onclick = function (e) { e.stopPropagation(); showSlide(currentIndex + 1); };
+
+    overlay.onclick = function (e) {
+      if (e.target === overlay) closeLightbox();
+    };
+
+    document.addEventListener('keydown', function (e) {
+      if (overlay.style.display !== 'flex') return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') showSlide(currentIndex - 1);
+      if (e.key === 'ArrowRight') showSlide(currentIndex + 1);
+    });
+
+    let touchStartX = 0;
+    overlay.addEventListener('touchstart', function (e) {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    overlay.addEventListener('touchend', function (e) {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 40) {
+        if (diff > 0) showSlide(currentIndex - 1);
+        else showSlide(currentIndex + 1);
+      }
+    }, { passive: true });
+  })();
+</script>
+
+<!-- ЗАЩИТА ФОТО СОТРУДНИКОВ -->
+<style>
+  .staff-shield-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .staff-shield-wrap img {
+    display: block;
+    width: 100%;
+    pointer-events: none !important;
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+  .staff-shield-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: transparent;
+    touch-action: pan-y;
+  }
+</style>
+<script>
+(function() {
+  document.addEventListener("DOMContentLoaded", function() {
+    var selectors = [
+      'img[src*="imagesnelya"]',
+      'img[src*="imagesdmitry"]',
+      'img[src*="imagessvetlana"]',
+      'img[src*="imagesartem"]'
+    ];
+    var images = document.querySelectorAll(selectors.join(", "));
+
+    images.forEach(function(img) {
+      img.setAttribute("draggable", "false");
+      img.setAttribute("oncontextmenu", "return false;");
+
+      var wrap = document.createElement("div");
+      wrap.className = "staff-shield-wrap";
+
+      var cs = window.getComputedStyle(img);
+      if (cs.borderRadius && cs.borderRadius !== "0px") {
+        wrap.style.borderRadius = cs.borderRadius;
+      }
+
+      var overlay = document.createElement("div");
+      overlay.className = "staff-shield-overlay";
+
+      // Блокируем клики, открытие в новой вкладке, перетаскивание и контекстное меню только на фото
+      ["contextmenu", "dragstart", "selectstart", "mousedown", "click", "dblclick"].forEach(function(evt) {
+        overlay.addEventListener(evt, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        });
+      });
+
+      // Блокируем жест двумя пальцами (pinch-zoom) только когда пальцы касаются самого фото
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function(evt) {
+        overlay.addEventListener(evt, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }, { passive: false });
+      });
+
+      overlay.addEventListener("touchmove", function(e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, { passive: false });
+
+      img.parentNode.insertBefore(wrap, img);
+      wrap.appendChild(img);
+      wrap.appendChild(overlay);
+    });
+  });
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

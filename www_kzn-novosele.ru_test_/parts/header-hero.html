@@ -1,0 +1,186 @@
+<nav class='top-menu' style='align-items: center; padding: 16px 32px;'>
+  <a href='#' style='display: inline-flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none; margin-right: 60px; line-height: 1.2;'>
+    <span style='color: #f0ede5; font-size: 16px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase;'>НОВОСЕЛЬЕ</span>
+    <span style='color: #c5a85a; font-size: 9px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 3px;'>Недвижимость · Казань</span>
+  </a>
+  
+  <a href="#zayavka">Заявка</a>
+  <a href="#rynok">Рынок</a>
+  <a href="#o-nas">О нас</a>
+  <a href="#ceny">Услуги</a>
+  <a href="#ceny">Цены</a>
+  <a href="#kontakty">Контакты</a>
+  <a href="#design">Дизайн</a>
+
+  <a href="#strahovanie" style="margin-left: 40px; max-width: 140px; line-height: 1.1; font-size: 11px; text-align: center; white-space: normal;">Страхование ответственности</a>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow"><span class="glow">19</span> лет помогаем семьям в Казани</div>
+  <h1>Ваш дом <em>в Казани</em><br>начинается здесь</h1>
+  <p class="lead">
+    Мы — ваш проводник в мире недвижимости столицы Татарстана. Покупка, продажа, аренда, новостройки и частные дома — проведем сделку под ключ с полным юридическим сопровождением
+  </p>
+  <div class="divider"></div>
+</section>
+
+<div class="container">
+  <div class="two-cols">
+    <section id="zayavka" class="panel">
+      <h2 class="section-title">Оставить <em>заявку</em></h2>
+      <p class="section-sub">Свяжемся в течение 30 минут</p>
+
+      <form id="zayavka-form">
+        <div class="form-row">
+          <input type="text" name="name" placeholder="Ваше имя" required>
+          <input type="tel" id="phone-input" name="phone" placeholder="Телефон (8 917 123 45 67)" minlength="11" required>
+        </div>
+
+        <div id="phone-hint" style="display: none; width: 100%; box-sizing: border-box; font-size: 15px; font-weight: 500; line-height: 1.4; text-align: center; padding: 10px 12px; margin-bottom: 12px; border-radius: 4px;"></div>
+
+        <textarea name="message" rows="2" placeholder="Можете написать тему обращения или просто нажмите «Отправить», мы перезвоним Вам"></textarea>
+        
+        <button type="submit" id="zayavka-btn" class="btn-gold" style="width:100%">Отправить</button>
+
+        <div id="zayavka-success" style="display: none; margin-top: 14px; padding: 12px; border-radius: 4px; background: rgba(76, 175, 80, 0.15); border: 1px solid #4caf50; color: #81c784; font-size: 15px; text-align: center;">
+          Спасибо! Заявка отправлена, мы свяжемся с вами в течение 30 минут.
+        </div>
+        <div id="zayavka-error" style="display: none; margin-top: 14px; padding: 12px; border-radius: 4px; background: rgba(244, 67, 54, 0.15); border: 1px solid #f44336; color: #e57373; font-size: 15px; text-align: center;">
+          Не удалось отправить заявку. Пожалуйста, позвоните нам напрямую.
+        </div>
+
+        <p style="font-size: 11px; opacity: 0.65; margin-top: 10px; line-height: 1.4; text-align: center;">
+          Нажимая кнопку «Отправить», вы даёте согласие на обработку персональных данных.
+        </p>
+      </form>
+    </section>
+
+    <script>
+      (function () {
+        const form = document.getElementById('zayavka-form');
+        const phoneInput = document.getElementById('phone-input');
+        const phoneHint = document.getElementById('phone-hint');
+        const submitBtn = document.getElementById('zayavka-btn');
+        const successBox = document.getElementById('zayavka-success');
+        const errorBox = document.getElementById('zayavka-error');
+
+        function wordDigits(n) {
+          if (n === 1) return 'цифру';
+          if (n >= 2 && n <= 4) return 'цифры';
+          return 'цифр';
+        }
+
+        function showHint(text, type) {
+          phoneHint.style.display = 'block';
+          phoneHint.textContent = text;
+          if (type === 'error') {
+            phoneHint.style.color = '#ff8a80';
+            phoneHint.style.background = 'rgba(244, 67, 54, 0.15)';
+            phoneHint.style.border = '1px solid rgba(244, 67, 54, 0.5)';
+          } else if (type === 'success') {
+            phoneHint.style.color = '#81c784';
+            phoneHint.style.background = 'rgba(76, 175, 80, 0.12)';
+            phoneHint.style.border = '1px solid rgba(76, 175, 80, 0.4)';
+          } else {
+            phoneHint.style.color = '#c5a85a';
+            phoneHint.style.background = 'rgba(197, 168, 90, 0.1)';
+            phoneHint.style.border = '1px solid rgba(197, 168, 90, 0.35)';
+          }
+        }
+
+        phoneInput.addEventListener('input', function () {
+          const hasPlus = this.value.trim().startsWith('+');
+          const digits = this.value.replace(/\D/g, '').slice(0, 11);
+
+          let formatted = hasPlus ? '+' : '';
+          if (digits.length > 0) formatted += digits.slice(0, 1);
+          if (digits.length > 1) formatted += ' ' + digits.slice(1, 4);
+          if (digits.length > 4) formatted += ' ' + digits.slice(4, 7);
+          if (digits.length > 7) formatted += ' ' + digits.slice(7, 9);
+          if (digits.length > 9) formatted += ' ' + digits.slice(9, 11);
+
+          this.value = formatted;
+
+          const count = digits.length;
+          if (count === 0) {
+            phoneHint.style.display = 'none';
+            phoneHint.textContent = '';
+          } else if (count < 11) {
+            const left = 11 - count;
+            showHint('Осталось ввести ещё ' + left + ' ' + wordDigits(left), 'info');
+          } else {
+            showHint('✓ Номер введён полностью', 'success');
+          }
+        });
+
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          successBox.style.display = 'none';
+          errorBox.style.display = 'none';
+
+          const count = phoneInput.value.replace(/\D/g, '').length;
+          if (count < 11) {
+            const left = 11 - count;
+            showHint('Допишите номер телефона — не хватает ' + left + ' ' + wordDigits(left), 'error');
+            phoneInput.focus();
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Отправка...';
+
+          try {
+            const response = await fetch('send.php', {
+              method: 'POST',
+              body: new FormData(form),
+              headers: { 'Accept': 'application/json' }
+            });
+
+            if (response.ok) {
+              successBox.style.display = 'block';
+              phoneHint.style.display = 'none';
+              phoneHint.textContent = '';
+              form.reset();
+            } else {
+              const data = await response.json();
+              errorBox.textContent = data.error || 'Ошибка сервера (код ' + response.status + ')';
+              errorBox.style.display = 'block';
+            }
+          } catch (err) {
+            errorBox.textContent = 'Ошибка соединения с сервером (проверьте интернет или откройте сайт по домену)';
+            errorBox.style.display = 'block';
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Отправить';
+          }
+        });
+      })();
+    </script>
+
+    <section id="rynok" class="panel">
+      <h2 class="section-title">Рыночный <em>пульс</em></h2>
+      <p class="section-sub">Актуально на октябрь 2026</p>
+
+      <div class="market-item">
+        <span class="market-label">Ипотека, новостройки</span>
+        <span class="market-value"><em>от</em>15,7%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Ипотека, вторичка</span>
+        <span class="market-value"><em>от</em>16,0%</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Новостройки, за кв.м</span>
+        <span class="market-value"><em>от</em>220 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Вторичка, за кв.м</span>
+        <span class="market-value"><em>от</em>150 000 ₽</span>
+      </div>
+      <div class="market-item">
+        <span class="market-label">Средняя 1-комн.</span>
+        <span class="market-value"><em>от</em>7 800 000 ₽</span>
+      </div>
+    </section>
+  </div>
+</div>

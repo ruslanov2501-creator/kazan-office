@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /send.php
+Disallow: /*backup*
+Disallow: /*old*
+
+Sitemap: https://kzn-novosele.ru
