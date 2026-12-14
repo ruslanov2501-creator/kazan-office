@@ -40,23 +40,69 @@
 <title>Как выбрать риелтора для продажи квартиры | Новоселье Казань</title>
 <meta name="description" content="Экспертные рекомендации по выбору риелтора для продажи квартиры. Опыт с 2007 года. ИП Русланова Н.Р., Казань.">
 <style>
-  body { font-family: 'Inter', system-ui, sans-serif; background: #0a0c0d; color: #e8e6e0; line-height: 1.7; margin: 0; padding: 20px; }
-  .container { max-width: 800px; margin: 0 auto; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0a0c0d; color: #e8e6e0; line-height: 1.7; padding: 0; }
+
+  .top-menu {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    padding: 22px 20px;
+    background: rgba(10,12,13,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(197, 168, 90, 0.15);
+    flex-wrap: wrap;
+  }
+  .top-menu a {
+    color: #c5c2b8;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .top-menu a:hover { color: #c5a85a; }
+  .top-menu a:hover::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #c5a85a;
+  }
+
+  .container { max-width: 800px; margin: 40px auto; padding: 0 24px; }
   h1 { font-size: 2rem; margin-bottom: 1rem; color: #fff; }
-  h2 { font-size: 1.4rem; margin-top: 2rem; color: #d4af37; }
+  h2 { font-size: 1.4rem; margin-top: 2rem; color: #c5a85a; }
   p { margin-bottom: 1rem; }
-  a { color: #d4af37; }
+  a { color: #c5a85a; }
   ul { margin-bottom: 1rem; }
   li { margin-bottom: 0.5rem; }
   #author-block { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #222; }
-  .top-menu { position: sticky; top: 0; z-index: 100; background: #0a0c0d; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 32px; border-bottom: 1px solid #222; margin-bottom: 2rem; }
-  .top-menu a { text-decoration: none; }
+
+  @media (max-width: 760px) {
+    .top-menu { gap: 16px; padding: 14px 12px; }
+    .top-menu a { font-size: 11px; letter-spacing: 1px; }
+    .top-menu > a:first-child { flex: 0 0 100% !important; width: 100% !important; margin-right: 0 !important; margin-bottom: 4px !important; }
+    .top-menu > a:last-child { margin-left: 0 !important; max-width: none !important; white-space: nowrap !important; }
+  }
 </style>
 </head>
 <body>
 
-<nav class="top-menu">
-  <a href="/">Главная</a>
+<nav class='top-menu' style='align-items: center; padding: 16px 32px;'>
+  <a href='/' style='display: inline-flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none; margin-right: 60px; line-height: 1.2;'>
+    <span style='color: #f0ede5; font-size: 16px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase;'>НОВОСЕЛЬЕ</span>
+    <span style='color: #c5a85a; font-size: 9px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 3px;'>Недвижимость · Казань</span>
+  </a>
+
   <a href="stati.html">Статьи</a>
   <a href="/#zayavka">Заявка</a>
   <a href="/#rynok">Рынок</a>
@@ -65,7 +111,8 @@
   <a href="/#ceny">Цены</a>
   <a href="/#kontakty">Контакты</a>
   <a href="/#design">Дизайн</a>
-  <a href="/#strahovanie" style="margin-left: 20px; max-width: 140px; line-height: 1.1; font-size: 11px; text-align: center; white-space: normal;">Страхование</a>
+
+  <a href="/#strahovanie" style="margin-left: 40px; max-width: 140px; line-height: 1.1; font-size: 11px; text-align: center; white-space: normal;">Страхование ответственности</a>
 </nav>
 
 <div class="container">
