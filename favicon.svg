@@ -1,4 +1,4 @@
-<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+<svg xmlns="http://w3.org/2000/svg" viewBox="0 0 120 120">
   <rect width="120" height="120" rx="24" fill="#0a0c0d"/>
   <rect x="6" y="6" width="108" height="108" rx="18" fill="none" stroke="#c5a85a" stroke-width="4"/>
   <!-- Золотая крыша с дымоходом -->
@@ -7,3 +7,4 @@
   <!-- Акцентное окошко под крышей -->
   <rect x="52" y="62" width="16" height="16" rx="2" fill="#c5a85a"/>
 </svg>
+
