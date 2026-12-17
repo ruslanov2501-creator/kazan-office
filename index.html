@@ -84,11 +84,17 @@ background: url('kazan.jpg') center/cover no-repeat;
 
   .hero {
     text-align: center;
-    padding: 100px 20px 70px;
+    padding: 60px 40px;
     max-width: 900px;
-    margin: 0 auto;
+    margin: 40px auto 0;
+    background: rgba(10, 12, 13, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
   }
-    .hero .eyebrow {
+  .hero .eyebrow {
     color: #93C5FD;
     font-size: 13px;
     letter-spacing: 4px;
@@ -101,9 +107,7 @@ background: url('kazan.jpg') center/cover no-repeat;
     font-weight: 800;
     color: #93C5FD;
     letter-spacing: 0;
-    text-shadow:
-      0 0 4px rgba(147, 197, 253, 0.7),
-      0 0 10px rgba(147, 197, 253, 0.35);
+    text-shadow: 0 0 12px rgba(147,197,253,0.6);
     margin-right: 6px;
     display: inline-block;
     transform: translateY(2px);
@@ -112,18 +116,18 @@ background: url('kazan.jpg') center/cover no-repeat;
     font-size: 64px;
     font-weight: 700;
     line-height: 1.1;
-    color: #111827;
+    color: #FFFFFF;
     letter-spacing: -1.5px;
     margin-bottom: 24px;
   }
   .hero h1 em {
     font-style: normal;
-        color: #93C5FD;
+    color: #93C5FD;
     font-weight: 700;
   }
   .hero .lead {
     font-size: 17px;
-    color: #4B5563;
+    color: #E5E7EB;
     max-width: 620px;
     margin: 0 auto 40px;
     font-weight: 300;
@@ -132,10 +136,9 @@ background: url('kazan.jpg') center/cover no-repeat;
   .hero .divider {
     width: 60px;
     height: 1px;
-        background: #93C5FD;
+    background: #93C5FD;
     margin: 40px auto 0;
   }
-
   .container {
     max-width: 1080px;
     margin: 0 auto;
