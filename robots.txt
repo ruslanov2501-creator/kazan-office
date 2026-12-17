@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /send.php
-Disallow: /*backup*
-Disallow: /*old*
+Disallow: /*.bak
+Disallow: /*.old
 
-Sitemap: https://kzn-novosele.ru
+Sitemap: https://kzn-novosele.ru/sitemap.xml
