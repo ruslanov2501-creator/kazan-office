@@ -722,6 +722,49 @@ h2.section-title {
     text-align: center !important;
   }
 </style>
+<style id="mobile-hero-transparent">
+  @media (max-width: 760px) {
+    /* Полностью убираем тёмную плашку, рамку, тень и размытие у Hero на телефонах */
+    .hero {
+      background: transparent !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      margin-top: 10px !important;
+      padding-top: 20px !important;
+      padding-bottom: 28px !important;
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+
+    /* Делаем общее затемнение фоновой картинки чуть светлее на мобильных */
+    body::after {
+      background: linear-gradient(
+        180deg,
+        rgba(10, 12, 13, 0.25) 0%,
+        rgba(10, 12, 13, 0.55) 100%
+      ) !important;
+    }
+
+    /* Добавляем тень тексту, чтобы белые буквы читались прямо на фоне фото */
+    .hero h1,
+    .hero .lead,
+    .hero .eyebrow {
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85), 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+    }
+
+    /* У цифры «19» своя голубая подсветка — совмещаем её с тёмной тенью */
+    .hero .eyebrow .glow {
+      text-shadow: 0 0 12px rgba(147, 197, 253, 0.7), 0 2px 10px rgba(0, 0, 0, 0.85) !important;
+    }
+
+    /* Голубое слово «в Казани» оставляем ярким */
+    .hero h1 em {
+      color: #93C5FD !important;
+    }
+  }
+</style>
 </head>
 <body>
 <nav class="top-menu">
